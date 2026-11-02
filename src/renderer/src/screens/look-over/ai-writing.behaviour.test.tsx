@@ -338,3 +338,38 @@ describe('Look it over · AI writing (L6)', () => {
     expect(screen.queryByText(/Stash pile waits/)).toBeNull()
   })
 })
+
+describe('Look it over · Written by AI mark (L1)', () => {
+  const marks = () => document.querySelectorAll('[data-slot="field-ai-written"]')
+  const single = (over: Record<string, unknown> = {}) => ({
+    units: [
+      { unitId: 1, kind: 'single', items: [item(1, 'single', { title: 'Clay phone', ...over })] }
+    ],
+    resume: { unitId: 1, mockupId: 1 }
+  })
+
+  it('shows on Title and Description while they hold the AI’s words, then goes per field as they are edited', async () => {
+    setup({}, single())
+    await start()
+    expect(marks()).toHaveLength(2)
+    expect(marks()[0]?.textContent).toBe('Written by AI')
+    fireEvent.change(description(), { target: { value: 'Mine.' } })
+    expect(marks()).toHaveLength(1)
+    expect(
+      document.querySelector('[data-slot="field-ai-written"]')?.closest('[data-ds="Field"]')
+        ?.textContent
+    ).toContain('Title')
+  })
+
+  it('is absent for a file-name title when the AI is off', async () => {
+    setup(
+      {
+        [IPC_CHANNELS.LOOK_OVER_SHOWING]: (p) =>
+          ok({ mockupId: (p as { mockupId: number }).mockupId, status: 'off' })
+      },
+      single({ ai: { status: 'off' } })
+    )
+    await start()
+    expect(marks()).toHaveLength(0)
+  })
+})

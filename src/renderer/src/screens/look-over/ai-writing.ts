@@ -83,6 +83,37 @@ export function slowAt(w: Writing = {}, item?: LookOverItem): number | null {
   return null
 }
 
+/**
+ * The fields that still hold the AI's words, for the "Written by AI" mark: a suggestion landed
+ * (not waiting, off or failed), the person hasn't taken the mockup over or typed in the field, and the form still
+ * says what main's draft says. A file-name title (no suggestion) never counts. In a pile the AI
+ * writes the variation (`source` `ai`), so the title is the AI's when that is. Tags take no mark.
+ */
+export function aiWrittenFields(
+  item: LookOverItem,
+  w: Writing = {},
+  form: { title: string; description: string; variation: string | null }
+): MetaField[] {
+  const status = aiOf(w, item)?.status
+  // `off` and `failed` leave the file name; waiting means nothing has landed yet.
+  if (status === 'off' || status === 'failed' || item.waitingForAi || filledByHand(item, w))
+    return []
+  const typed = w.typed ?? []
+  const out: MetaField[] = []
+  const titleIsAi =
+    item.variation === null || item.variation === undefined
+      ? item.title === form.title
+      : item.variation.source === 'ai' && item.variation.words === form.variation
+  if (titleIsAi && !typed.includes('title')) out.push('title')
+  if (
+    item.description !== '' &&
+    item.description === form.description &&
+    !typed.includes('description')
+  )
+    out.push('description')
+  return out
+}
+
 /** "title", "description and tags", "title, description and tags". */
 function list(fields: readonly MetaField[]): string {
   if (fields.length <= 1) return fields.join('')

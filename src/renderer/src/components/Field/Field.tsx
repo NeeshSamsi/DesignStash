@@ -1,4 +1,7 @@
 import { useId, type ComponentProps, type ReactNode } from 'react'
+import { HugeiconsIcon } from '@hugeicons/react'
+import { AiMagicIcon } from '@hugeicons/core-free-icons'
+import { ICON_STROKE } from '@renderer/design-system/icon'
 import { Input } from '@renderer/components/Input'
 import {
   FieldContent,
@@ -21,6 +24,8 @@ export interface FieldProps
    * control names itself by (aria-labelledby), since a label element points at one control.
    */
   labelId?: string
+  /** The control still holds words the AI wrote: a "Written by AI" mark follows the label. */
+  aiWritten?: boolean
 }
 
 /**
@@ -28,7 +33,7 @@ export interface FieldProps
  * Figma: https://www.figma.com/design/fB8PHTrzz89lAQOhXbsHMK/DesignStash?node-id=212-273
  * Styles live in ui/field.tsx. The error shows only while invalid.
  */
-export function Field({ children, htmlFor, labelId, ...rest }: FieldProps) {
+export function Field({ children, htmlFor, labelId, aiWritten = false, ...rest }: FieldProps) {
   const {
     orientation,
     invalid,
@@ -53,12 +58,32 @@ export function Field({ children, htmlFor, labelId, ...rest }: FieldProps) {
       )}
     </>
   )
-  const labelRow =
+  const labelOnly =
     labelId !== undefined ? (
       <FieldTitle id={labelId}>{labelText}</FieldTitle>
     ) : (
       <FieldLabel htmlFor={controlId}>{labelText}</FieldLabel>
     )
+  // The mark sits beside the label, not inside it, so the control's name stays the label's text.
+  const labelRow = aiWritten ? (
+    <div data-slot="field-label-row" className="flex items-center gap-2">
+      {labelOnly}
+      <span
+        data-slot="field-ai-written"
+        className="flex items-center gap-1 type-caption-xs-regular text-muted-foreground"
+      >
+        <HugeiconsIcon
+          icon={AiMagicIcon}
+          strokeWidth={ICON_STROKE}
+          className="size-3 shrink-0"
+          aria-hidden
+        />
+        Written by AI
+      </span>
+    </div>
+  ) : (
+    labelOnly
+  )
   const control = children ?? (
     <Input id={controlId} disabled={disabled} aria-invalid={invalid || undefined} />
   )

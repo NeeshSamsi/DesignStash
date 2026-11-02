@@ -25,3 +25,22 @@ describe('Field', () => {
     expect(container.querySelector('[data-ds="Field"]')).not.toBeNull()
   })
 })
+
+describe('Field · aiWritten', () => {
+  it('adds a Written by AI mark beside the label without changing the control’s name', () => {
+    const { container } = render(
+      <Field label="Title" aiWritten htmlFor="t" showDescription={false}>
+        <input id="t" />
+      </Field>
+    )
+    expect(container.querySelector('[data-slot="field-ai-written"]')?.textContent).toBe(
+      'Written by AI'
+    )
+    expect(screen.getByRole('textbox', { name: /^Title\*?$/ })).toBeTruthy()
+  })
+
+  it('shows no mark by default', () => {
+    const { container } = render(<Field label="Title" showDescription={false} />)
+    expect(container.querySelector('[data-slot="field-ai-written"]')).toBeNull()
+  })
+})

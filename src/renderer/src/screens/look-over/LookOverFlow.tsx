@@ -24,6 +24,7 @@ import { checkLibrary } from '../details/check-library'
 import { aiReducer, createAiState, keepOf } from './ai-state'
 import {
   aiLine,
+  aiWrittenFields,
   isWriting,
   nextLineChange,
   opensWithRow,
@@ -998,6 +999,7 @@ function Session({ queue, others, onClose, onBackToSort }: SessionProps) {
               state={blocked ? 'invalid' : 'pristine'}
               writingFields={here ? writingFields(here, hereWriting) : []}
               filledFields={hereWriting?.tint?.fields ?? []}
+              aiWrittenFields={here ? aiWrittenFields(here, hereWriting, form) : []}
               title={form.title}
               onTitleChange={(title) => edit({ title })}
               {...(form.variation !== null && {
