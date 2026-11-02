@@ -121,7 +121,7 @@ for (const { width, height } of SIZES) {
     const singleTitles = new RegExp(`^(${laptop!.title}|${can!.title})$`)
     expect((await app.invoke('copy:start', { paths: [desk] })).success).toBe(true)
     await window.getByRole('button', { name: /^To sort/ }).click()
-    await expect(window.getByText('AI suggestions ready for all 5')).toBeVisible({
+    await expect(window.getByText('AI suggestions ready for all 5 mockups')).toBeVisible({
       timeout: 60_000
     })
     // The page's actions sit in the header, on the title row, so the copy widget in the bottom corner

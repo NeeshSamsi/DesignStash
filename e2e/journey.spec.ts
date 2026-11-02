@@ -119,7 +119,7 @@ test('gather, sort, look over, and find the mockups in My Stash', async ({ app }
     await expect(window.getByText('2 mockups waiting to be sorted')).toBeVisible({
       timeout: 60_000
     })
-    await expect(window.getByText('AI suggestions ready for all 2')).toBeVisible({
+    await expect(window.getByText('AI suggestions ready for both mockups')).toBeVisible({
       timeout: 30_000
     })
     for (const name of names) {
@@ -178,7 +178,9 @@ test('a zip of variants is proposed as one pile, looked over as one and stashed 
     ]
   })
   await window.getByRole('button', { name: /^To sort/ }).click()
-  await expect(window.getByText('AI suggestions ready for all 5')).toBeVisible({ timeout: 30_000 })
+  await expect(window.getByText('AI suggestions ready for all 5 mockups')).toBeVisible({
+    timeout: 30_000
+  })
 
   // Sort piles the zip's four PSDs under the zip's name and leaves the other on its own.
   await window.getByRole('button', { name: 'Sort', exact: true }).click()
@@ -282,10 +284,8 @@ test.describe('gather: every way in starts a haul, and what it copies waits in T
       await expect(window.getByText('2 mockups waiting to be sorted')).toBeVisible()
       const haul = await haulFrom(app, () =>
         dropFiles(window, onToSort, async () => {
-          await expect(window.getByText('Drop to add them to To sort')).toBeVisible()
-          await expect(
-            window.getByText('They’ll join the 2 mockups already waiting.')
-          ).toBeVisible()
+          await expect(window.getByText('Drop to add it to To sort')).toBeVisible()
+          await expect(window.getByText('It’ll join the 2 mockups already waiting.')).toBeVisible()
         })
       )
       expect(haul.files.map((f) => f.name)).toEqual(['poster_three.psd'])
