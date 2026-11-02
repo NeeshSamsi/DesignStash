@@ -11,6 +11,7 @@ import {
 } from '@hugeicons/core-free-icons'
 import type { IconSvgElement } from '@hugeicons/react'
 import type { LibraryItem } from '@shared/library'
+import { selectionMenuLabels } from '@renderer/lib/count-copy'
 import { DropdownMenu, DropdownMenuDivider } from '@renderer/components/DropdownMenu/DropdownMenu'
 import { DropdownMenuItem } from '@renderer/components/DropdownMenuItem/DropdownMenuItem'
 import type { UndoEntry } from './useLibraryActions'
@@ -132,12 +133,13 @@ export function menuRows(
       const { items } = target
       const n = items.length
       const allStarred = items.every((item) => item.favourite)
+      const labels = selectionMenuLabels(n, allStarred)
       return {
         groups: [1, 2],
         rows: [
           {
             key: 'pile',
-            label: `New pile from ${n} mockups`,
+            label: labels.pile,
             icon: Layers01Icon,
             shortcut: '⌘G',
             disabled: !actions.newPile,
@@ -145,13 +147,13 @@ export function menuRows(
           },
           {
             key: 'star',
-            label: allStarred ? `Remove star from ${n}` : `Star ${n}`,
+            label: labels.star,
             icon: StarIcon,
             run: () => actions.star(items, !allStarred)
           },
           {
             key: 'trash',
-            label: `Move ${n} to Trash`,
+            label: labels.trash,
             icon: Delete02Icon,
             shortcut: '⌘⌫',
             destructive: true,

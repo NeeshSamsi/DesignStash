@@ -1,4 +1,4 @@
-import { mockups, pluralise } from '@renderer/lib/plural'
+import { agree, mockups, pluralise } from '@renderer/lib/plural'
 
 /** Plain words for the stash check's toasts. Names and counts only, never a path or a code. */
 export const stashCheckCopy = {
@@ -12,9 +12,9 @@ export const stashCheckCopy = {
   added: (n: number) => `Added ${pluralise(n, 'file')} to To sort`,
   removed: (n: number) => `Removed ${mockups(n)}`,
   ignored: (n: number) => `Ignored ${pluralise(n, 'change')}`,
-  couldNotAdd: 'Couldn’t add those. Try again.',
-  couldNotRemove: 'Couldn’t remove those. Try again.',
-  couldNotIgnore: 'Couldn’t ignore those. Try again.',
+  couldNotAdd: (n: number) => `Couldn’t add ${agree(n, 'that', 'those')}. Try again.`,
+  couldNotRemove: (n: number) => `Couldn’t remove ${agree(n, 'that', 'those')}. Try again.`,
+  couldNotIgnore: (n: number) => `Couldn’t ignore ${agree(n, 'that', 'those')}. Try again.`,
   couldNotUndo: 'Couldn’t undo that. Try again.',
   relink: {
     'not-psd': 'That isn’t a PSD. Pick a PSD file.',

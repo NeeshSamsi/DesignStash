@@ -1,6 +1,7 @@
 import { ICON_STROKE } from '@renderer/design-system/icon'
 import { FilterHorizontalIcon } from '@hugeicons/core-free-icons'
 import { HugeiconsIcon } from '@hugeicons/react'
+import { pluralise } from '@renderer/lib/plural'
 import { Select } from '@renderer/components/Select'
 import { TagChip } from '@renderer/components/TagChip'
 import { TagFilterPopover, type TagFilterPopoverProps } from '@renderer/components/TagFilterPopover'
@@ -95,7 +96,7 @@ export function LibraryToolbar({
           <TagFilterPopover {...tagFilter} trigger={filterButton} />
           {active && (
             <>
-              <Badge aria-label={`${picked.length} filters`}>{picked.length}</Badge>
+              <Badge aria-label={pluralise(picked.length, 'filter')}>{picked.length}</Badge>
               {picked.map((chip) => (
                 <TagChip
                   key={chip.key}

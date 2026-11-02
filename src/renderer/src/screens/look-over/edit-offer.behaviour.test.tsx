@@ -113,7 +113,7 @@ describe('Look it over · the edit to the top (L7)', () => {
       target: { value: 'Clay-style iPhone 15 Pro on terracotta.' }
     })
     expect(line()?.textContent).toContain(
-      'When you go on, your edits get checked against the 2 variants.'
+      'When you go on, your edits get checked against both variants.'
     )
   })
 
@@ -122,7 +122,7 @@ describe('Look it over · the edit to the top (L7)', () => {
     await start()
     fireEvent.change(description(), { target: { value: 'On terracotta.' } })
     expect(line()?.textContent).toContain(
-      'When you go on, your edits are offered on the 2 variants.'
+      'When you go on, your edits are offered on both variants.'
     )
   })
 

@@ -12,7 +12,7 @@ import type { MockupGridState } from '@renderer/components/MockupGrid/MockupGrid
 import { useGridSelection } from '@renderer/hooks/use-grid-selection'
 import { aiTotals, sniffingBadge, sniffingLine, verbFor } from '@renderer/lib/inbox-list'
 import { HeaderActions, useHeaderStatus } from '@renderer/lib/page-header-slot'
-import { mockups } from '@renderer/lib/plural'
+import { couldNotToss, tossedNote } from '@renderer/lib/count-copy'
 import { useInboxStore } from '@renderer/stores/inboxStore'
 import { toast, undoToast } from '@renderer/stores/toastStore'
 import { useUndoRan } from '@renderer/lib/undo-router'
@@ -76,14 +76,18 @@ export default function InboxPage({
   const toss = async (list: InboxItem[]) => {
     const res = await window.api.invoke(IPC_CHANNELS.INBOX_TOSS, { ids: list.map((i) => i.id) })
     if (!res.success) {
-      toast({ variant: 'error', message: 'Couldn’t toss those. Try again.' })
+      toast({
+        variant: 'error',
+        message: couldNotToss(list.length)
+      })
       return
     }
     selection.clear()
     await refresh()
     const { tossedIds, undoEntryId } = res.data
     if (tossedIds.length === 0) return
-    undoToast(`Tossed ${mockups(tossedIds.length)}`, undoEntryId, 'They’re in Trash')
+    const tossed = tossedNote(tossedIds.length)
+    undoToast(tossed.title, undoEntryId, tossed.description)
   }
 
   // An undo from the app's history (⌘Z, a toast's Undo) can bring tossed cards back.

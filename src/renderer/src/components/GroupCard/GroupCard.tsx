@@ -20,8 +20,6 @@ export interface GroupCardProps
   count?: number
   /** Why the pile exists when its title doesn't say: "similar names", "top mockup stashed". */
   reason?: string
-  /** The app proposed this pile and the person hasn't changed it: a "Suggested" badge, first in the row. */
-  suggested?: boolean
   /** The ⋯ menu (same menu as right-click): Disband pile, Merge into… */
   onMore?: (event: MouseEvent<HTMLButtonElement>) => void
   /** "Merge into this pile" on a `merge-target`. */
@@ -40,12 +38,11 @@ export function GroupCard({
   pileId,
   count,
   reason = 'similar names',
-  suggested = false,
   onMore,
   mergeHint = 'Merge into this pile',
   ...rest
 }: GroupCardProps) {
-  const { variant, state, showFolder, showReason, title, members, ...props } = {
+  const { variant, state, showFolder, showReason, showSuggested, title, members, ...props } = {
     ...GROUP_CARD_DEFAULTS,
     ...rest
   }
@@ -97,7 +94,7 @@ export function GroupCard({
             <Badge variant="primary">{mergeHint}</Badge>
           ) : (
             <>
-              {suggested && <Badge variant="info">Suggested</Badge>}
+              {showSuggested && <Badge variant="info">Suggested</Badge>}
               <Badge variant="secondary">{mockups(total)}</Badge>
               {showReason && <Badge variant="outline">{reason}</Badge>}
             </>

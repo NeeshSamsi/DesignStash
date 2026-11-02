@@ -326,7 +326,7 @@ describe('Look it over · AI writing (L6)', () => {
     fireEvent.click(within(rail()).getByRole('button', { name: 'Review & stash pile' }))
     const stash = await screen.findByRole('button', { name: 'Stash pile (3)' })
     expect((stash as HTMLButtonElement).disabled).toBe(true)
-    expect(screen.getByText('Stash pile waits until 2 mockups’ suggestions arrive.')).toBeTruthy()
+    expect(screen.getByText('Stash pile waits until both mockups’ suggestions arrive.')).toBeTruthy()
     const fills = screen.getAllByRole('button', { name: 'Fill it myself' })
     expect(fills).toHaveLength(2)
     fireEvent.click(fills[0]!)

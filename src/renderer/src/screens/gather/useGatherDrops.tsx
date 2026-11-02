@@ -3,7 +3,7 @@ import { DropOverlay } from '@renderer/components/DropOverlay'
 import { useInboxCounts } from '@renderer/hooks/use-inbox-counts'
 import { toast } from '@renderer/stores/toastStore'
 import { useUiStore } from '@renderer/stores/uiStore'
-import { dropTarget, overlayFor } from './gather-model'
+import { dropTarget, overlayFor, rejectedTitle } from './gather-model'
 import type { useGather } from './useGather'
 import { useWindowDrop } from './useWindowDrop'
 
@@ -22,10 +22,10 @@ export function useGatherDrops(gather: ReturnType<typeof useGather>) {
     accepts: target !== 'none',
     getPath: (file) => window.api.getPathForFile(file),
     onDrop: (paths) => void gather.start(paths),
-    onRejected: () =>
+    onRejected: (count) =>
       toast({
         variant: 'error',
-        message: 'Those aren’t PSDs or zips',
+        message: rejectedTitle(count),
         description: 'DesignStash only takes .psd, .psb and .zip files, so there’s nothing to add.'
       })
   })

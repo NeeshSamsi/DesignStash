@@ -1,4 +1,5 @@
 import type { ApprovalTag, LookOverCarry } from '@shared/approval'
+import { allOf } from '@renderer/lib/plural'
 import type { AiLine } from './ai-writing'
 import { wordDiff, type WordDiff } from './word-diff'
 
@@ -18,7 +19,7 @@ export interface OfferLine {
   dismissible?: true
 }
 
-const variants = (n: number) => (n === 1 ? 'the variant' : `the ${n} variants`)
+const variants = (n: number) => allOf(n, 'variant')
 
 const OFFERED: Record<NonNullable<LookOverCarry['why']>, Omit<OfferLine, 'dismissible'>> = {
   unjudged: { kind: 'off', message: 'Use your top mockup edits here too?', action: 'apply-here' },

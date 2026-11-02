@@ -145,7 +145,8 @@ export function useStashCheck(opts: {
             ? window.api.invoke(IPC_CHANNELS.INTEGRITY_ADD_ALL, undefined)
             : window.api.invoke(IPC_CHANNELS.INTEGRITY_ADD, { ids })
         ).catch(() => null)
-        if (!res?.success) return toast({ variant: 'error', message: copy.couldNotAdd })
+        if (!res?.success)
+          return toast({ variant: 'error', message: copy.couldNotAdd(targets.length) })
         without(targets)
         const { mockupIds, undoEntryId } = res.data
         if (mockupIds.length === 0) return
@@ -161,7 +162,13 @@ export function useStashCheck(opts: {
             ? window.api.invoke(IPC_CHANNELS.INTEGRITY_IGNORE_ALL, undefined)
             : window.api.invoke(IPC_CHANNELS.INTEGRITY_IGNORE, { ids })
         ).catch(() => null)
-        if (!res?.success) return toast({ variant: 'error', message: copy.couldNotIgnore })
+        if (!res?.success)
+          return toast({
+            variant: 'error',
+            message: copy.couldNotIgnore(
+              ids === 'all' ? lists.found.length + lists.gone.length : ids.length
+            )
+          })
         const { ignoredIds, undoEntryId } = res.data
         without(ignoredIds)
         if (ignoredIds.length === 0) return
@@ -178,7 +185,8 @@ export function useStashCheck(opts: {
             ? window.api.invoke(IPC_CHANNELS.INTEGRITY_REMOVE_ALL, undefined)
             : window.api.invoke(IPC_CHANNELS.INTEGRITY_REMOVE, { ids })
         ).catch(() => null)
-        if (!res?.success) return toast({ variant: 'error', message: copy.couldNotRemove })
+        if (!res?.success)
+          return toast({ variant: 'error', message: copy.couldNotRemove(targets.length) })
         without(targets)
         toast({ variant: 'success', message: copy.removed(res.data.removed) })
       })

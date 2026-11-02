@@ -3,6 +3,7 @@ import type { AiStatusUpdate } from '@shared/ipc/ai-status'
 import type { AiStatusKind } from '@renderer/components/AiStatus'
 import type { MetaField } from '@renderer/components/MockupMetaForm'
 import { WRITING_PLACEHOLDER } from '@renderer/lib/writing-field'
+import { allMockups } from '@renderer/lib/plural'
 
 /**
  * The AI writing a mockup's suggestion in Look it over (design/specs/look-over.md, L6): which
@@ -212,6 +213,6 @@ export function stashWait(
   const whose =
     waiting.length === 1
       ? `${titles[waiting[0]!.mockupId] ?? waiting[0]!.title}’s`
-      : `${waiting.length} mockups’`
+      : `${allMockups(waiting.length)}’`
   return `Stash pile waits until ${whose} suggestions arrive.`
 }

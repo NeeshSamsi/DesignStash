@@ -428,7 +428,7 @@ describe('drops', () => {
     installApi(base())
     render(<Harness />)
     fire(dragEvent('dragenter', [{ kind: 'file', type: '' }]))
-    expect(screen.getByText('Drop PSDs or zips to add them')).toBeTruthy()
+    expect(screen.getByText('Drop a PSD or zip to add it')).toBeTruthy()
     fire(dragEvent('dragleave', []))
     expect(document.querySelector('[data-ds="DropOverlay"]')).toBeNull()
   })
@@ -449,15 +449,15 @@ describe('drops', () => {
     installApi(base())
     render(<Harness />)
     fire(dragEvent('dragenter', [{ kind: 'file', type: '' }]))
-    expect(await screen.findByText('Drop to add them to To sort')).toBeTruthy()
-    expect(screen.getByText('They’ll join the 38 mockups already waiting.')).toBeTruthy()
+    expect(await screen.findByText('Drop to add it to To sort')).toBeTruthy()
+    expect(screen.getByText('It’ll join the 38 mockups already waiting.')).toBeTruthy()
   })
 
   it('non-PSDs are rejected while dragging', () => {
     installApi(base())
     render(<Harness />)
     fire(dragEvent('dragenter', [{ kind: 'file', type: 'image/png' }]))
-    expect(screen.getByText('Those aren’t PSDs or zips')).toBeTruthy()
+    expect(screen.getByText('That isn’t a PSD or zip')).toBeTruthy()
     expect(document.querySelector('[data-ds="DropOverlay"]')?.getAttribute('data-state')).toBe(
       'rejected'
     )
@@ -512,7 +512,7 @@ describe('drops', () => {
     await waitFor(() => expect(toasts.toast).toHaveBeenCalled())
     expect(toasts.toast).toHaveBeenCalledWith(
       expect.objectContaining({
-        message: 'Those aren’t PSDs or zips',
+        message: 'That isn’t a PSD or zip',
         description: 'DesignStash only takes .psd, .psb and .zip files, so there’s nothing to add.'
       })
     )

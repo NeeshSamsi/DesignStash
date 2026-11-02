@@ -7,6 +7,7 @@ import {
   type SortBoard as SavedBoard
 } from '@shared/grouping'
 import { mockups } from '@renderer/lib/plural'
+import { finishLaterNote } from '@renderer/lib/count-copy'
 import { ActionBar } from '@renderer/components/ActionBar'
 import { Banner } from '@renderer/components/Banner'
 import { ConfirmDialog } from '@renderer/components/ConfirmDialog'
@@ -253,7 +254,7 @@ function SortSession({ initial, whole, copying, onClose, onLookThemOver }: Sessi
             variant="neutral"
             working={busy}
             title="Your haul isn’t stashed yet"
-            description={`Your piles so far are kept. All ${mockups(total)} wait in To sort until you come back.`}
+            description={finishLaterNote(total)}
             confirmLabel="Finish later"
             workingLabel="Saving…"
             cancelLabel="Keep going"

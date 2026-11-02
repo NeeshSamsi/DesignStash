@@ -139,7 +139,7 @@ describe('To sort', () => {
       updates: [{ mockupId: 1, status: 'ready' }],
       totals: { total: 38, remaining: 0 }
     })
-    expect(useHeaderSlot.getState().status).toBe('AI suggestions ready for all 38')
+    expect(useHeaderSlot.getState().status).toBe('AI suggestions ready for all 38 mockups')
     expect(screen.queryByText('Sniffing…')).toBeNull()
   })
 

@@ -72,6 +72,7 @@ import {
 } from './look-over-copy'
 import { coverUrl } from '@shared/cover-url'
 import { fullTitle } from '@shared/pile-variation'
+import { pileStashedNote } from '@renderer/lib/count-copy'
 import { WRITING_PLACEHOLDER } from '@renderer/lib/writing-field'
 import { ipcUndoRoutes, undoEntry, useFlowUndo } from '@renderer/lib/undo-router'
 import {
@@ -718,7 +719,7 @@ function Session({ queue, others, onClose, onBackToSort }: SessionProps) {
         count: stashedIds.length
       })
     }
-    undoToast(pile ? `Pile stashed · ${stashedIds.length} mockups` : 'Stashed', undoEntryId)
+    undoToast(pile ? pileStashedNote(stashedIds.length) : 'Stashed', undoEntryId)
     finish(advanced)
   }
 

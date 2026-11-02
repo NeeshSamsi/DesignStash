@@ -179,7 +179,7 @@ describe('stash check modal', () => {
     await waitFor(() =>
       expect(toasts.toast).toHaveBeenCalledWith({
         variant: 'error',
-        message: 'Couldn’t add those. Try again.'
+        message: 'Couldn’t add that. Try again.'
       })
     )
     expect(screen.getByText('poster_new')).toBeTruthy()

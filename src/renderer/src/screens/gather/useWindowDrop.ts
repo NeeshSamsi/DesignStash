@@ -33,7 +33,8 @@ export interface WindowDropOptions {
   /** Called with the paths of what was dropped, PSDs and folders only. Not called when nothing is left. */
   onDrop: (paths: string[]) => void
   /** Called when a drop had files but none of them can be added. */
-  onRejected: () => void
+  /** How many files were dropped. */
+  onRejected: (count: number) => void
   /** Whether this page takes drops at all. Elsewhere the drop is swallowed so the window never navigates. */
   accepts: boolean
   getPath: (file: File) => string
@@ -96,7 +97,7 @@ export function useWindowDrop({
       const files = Array.from(event.dataTransfer?.files ?? [])
       if (files.length === 0) return
       const kept = keepDropped(withFolders(files, event.dataTransfer)).map((i) => files[i]!)
-      if (kept.length === 0) return reject()
+      if (kept.length === 0) return reject(files.length)
       take(kept.map(pathOf))
     }
     window.addEventListener('dragenter', enter)

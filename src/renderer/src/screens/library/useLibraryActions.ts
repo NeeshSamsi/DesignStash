@@ -1,6 +1,7 @@
 import { useCallback } from 'react'
 import { IPC_CHANNELS } from '@shared/ipc'
 import type { LibraryItem } from '@shared/library'
+import { mockups } from '@renderer/lib/plural'
 import { toast, undoToast } from '@renderer/stores/toastStore'
 import { openInPhotoshop } from './open-in-photoshop'
 import { useLibraryStore } from '@renderer/stores/libraryStore'
@@ -78,7 +79,7 @@ export function useLibraryActions({
       const [first] = targets
       const description =
         targets.length > 1
-          ? `${targets.length} mockups`
+          ? mockups(targets.length)
           : first && first.pile
             ? `${first.title} and ${first.pile.memberCount - 1} more in the pile`
             : (first?.title ?? '')

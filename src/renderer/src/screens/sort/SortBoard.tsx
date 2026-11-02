@@ -161,7 +161,7 @@ function Pile({
       pileId={pile.id}
       title={title.title}
       showFolder={title.source === 'folder'}
-      suggested={pile.suggested === true}
+      showSuggested={pile.suggested === true}
       showReason={title.reason !== undefined}
       {...(title.reason ? { reason: title.reason } : {})}
       count={pile.memberIds.length}
