@@ -1,4 +1,4 @@
-import { mkdtempSync, mkdirSync, writeFileSync, rmSync, existsSync } from 'node:fs'
+import { mkdtempSync, mkdirSync, writeFileSync, rmSync, existsSync, readdirSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
@@ -33,6 +33,8 @@ let appleReady: boolean
 let appleReason: string
 let llamaServer: string | null
 let runtime: 'runtime-failed' | null
+/** The purges the handlers scheduled for when a Delete model's undo window ends, run by the test. */
+let scheduled: { fn: () => Promise<void> | void; ms: number; cancelled: boolean }[]
 let embeddings: {
   setBusyCheck: ReturnType<typeof vi.fn>
   backfill: ReturnType<typeof vi.fn>
@@ -66,6 +68,7 @@ beforeEach(() => {
   appleReason = 'appleIntelligenceNotEnabled'
   llamaServer = '/app/llama-server/llama-server'
   runtime = null
+  scheduled = []
   const downloader = new ModelDownloader(modelsDir)
   undo = createUndoService({
     data: { run: () => ({ ok: true }) },
@@ -95,7 +98,15 @@ beforeEach(() => {
         embeddings
       }
     } as unknown as HandlerContext
-  registerAiHandlers(ctx, { llamaServerPath: () => llamaServer, runtimeProblem: () => runtime })
+  registerAiHandlers(ctx, {
+    llamaServerPath: () => llamaServer,
+    runtimeProblem: () => runtime,
+    schedule: (fn, ms) => {
+      const job = { fn, ms, cancelled: false }
+      scheduled.push(job)
+      return () => void (job.cancelled = true)
+    }
+  })
 })
 
 afterEach(() => rmSync(base, { recursive: true, force: true }))
@@ -225,6 +236,59 @@ describe('AI_DELETE_MODEL', () => {
 
     expect(await undo.history.undo()).toEqual({ status: 'done', label: 'Delete model' })
     expect(existsSync(join(modelsDir, 'qwen3.5-9b', 'model.gguf'))).toBe(true)
+  })
+
+  it('removes the files for good once the Undo window ends, and Undo can no longer bring it back', async () => {
+    install('qwen3.5-9b')
+    await call(IPC_CHANNELS.AI_DELETE_MODEL, { id: 'qwen3.5-9b' })
+    expect(existsSync(join(modelsDir, 'qwen3.5-9b.deleted'))).toBe(true)
+    expect(scheduled).toHaveLength(1)
+
+    await scheduled[0]!.fn()
+
+    expect(readdirSync(modelsDir)).toEqual([])
+    expect(await undo.history.undo()).toMatchObject({ status: 'dropped' })
+    expect(existsSync(join(modelsDir, 'qwen3.5-9b'))).toBe(false)
+  })
+
+  it('keeps the files when Undo comes inside the window, with no download', async () => {
+    install('qwen3.5-9b')
+    await call(IPC_CHANNELS.AI_DELETE_MODEL, { id: 'qwen3.5-9b' })
+    await undo.history.undo()
+
+    await scheduled[0]!.fn()
+
+    expect(existsSync(join(modelsDir, 'qwen3.5-9b', 'model.gguf'))).toBe(true)
+    expect(existsSync(join(modelsDir, 'qwen3.5-9b', 'mmproj.gguf'))).toBe(true)
+  })
+
+  it('drops the set-aside copy when the model is downloaded again, so Undo never overwrites the new files', async () => {
+    install('qwen3.5-9b')
+    await call(IPC_CHANNELS.AI_DELETE_MODEL, { id: 'qwen3.5-9b' })
+
+    vi.spyOn(ctx.ai.downloader, 'download').mockResolvedValue()
+    await call(IPC_CHANNELS.AI_DOWNLOAD_MODEL, { id: 'qwen3.5-9b' })
+    await vi.waitFor(() => expect(existsSync(join(modelsDir, 'qwen3.5-9b.deleted'))).toBe(false))
+    expect(scheduled[0]!.cancelled).toBe(true)
+  })
+
+  it('leaves a model that is installed and in use alone when the window ends', async () => {
+    install('qwen3-vl-4b')
+    await call(IPC_CHANNELS.AI_DELETE_MODEL, { id: 'qwen3-vl-4b' })
+    await undo.history.undo()
+    settings.update({ activeModelId: 'qwen3-vl-4b' })
+
+    await scheduled[0]!.fn()
+
+    expect(existsSync(join(modelsDir, 'qwen3-vl-4b', 'model.gguf'))).toBe(true)
+  })
+
+  it('clears models left deleted by an earlier session at launch', async () => {
+    mkdirSync(join(modelsDir, 'qwen3.5-9b.deleted'))
+    writeFileSync(join(modelsDir, 'qwen3.5-9b.deleted', 'model.gguf'), 'xx')
+    handlers.clear()
+    registerAiHandlers(ctx, { llamaServerPath: () => llamaServer, runtimeProblem: () => runtime })
+    await vi.waitFor(() => expect(readdirSync(modelsDir)).toEqual([]))
   })
 
   it('keeps the model in use and says so until the user confirms', async () => {

@@ -31,6 +31,20 @@ export interface AiHandlerDeps {
   llamaServerPath(): string | null
   /** 'runtime-failed' once the active model's runtime has failed to start twice in a row. */
   runtimeProblem(): 'runtime-failed' | null
+  /** Runs `fn` after `ms`; the returned function cancels it. Tests run the job themselves. */
+  schedule?(fn: () => Promise<void> | void, ms: number): () => void
+}
+
+/**
+ * How long a deleted model's files wait for Undo. The Delete toast stays 8 s; the extra time covers
+ * a toast held open by the pointer. After it the files are removed and Undo reports them gone.
+ */
+export const MODEL_UNDO_WINDOW_MS = 12_000
+
+const scheduleWithTimeout: NonNullable<AiHandlerDeps['schedule']> = (fn, ms) => {
+  const timer = setTimeout(() => void Promise.resolve(fn()).catch(() => {}), ms)
+  timer.unref()
+  return () => clearTimeout(timer)
 }
 
 export function registerAiHandlers(
@@ -40,6 +54,13 @@ export function registerAiHandlers(
     runtimeProblem: () => inferenceQueueFor(ctx).runtimeProblem
   }
 ): void {
+  const schedule = deps.schedule ?? scheduleWithTimeout
+  /** Cancels the purge waiting on each deleted model's Undo window. */
+  const purgeTimers = new Map<string, () => void>()
+  const cancelPurge = (id: string) => {
+    purgeTimers.get(id)?.()
+    purgeTimers.delete(id)
+  }
   const { settings, telemetry, ai, push } = ctx
   const { downloader, activeDownloads } = ai
 
@@ -114,8 +135,11 @@ export function registerAiHandlers(
     }
   })
 
-  registerIpcHandler(IPC_CHANNELS.AI_DOWNLOAD_MODEL, (args) => {
+  registerIpcHandler(IPC_CHANNELS.AI_DOWNLOAD_MODEL, async (args) => {
     if (activeDownloads.has(args.id)) return { started: false }
+    // Downloaded again after a delete: the set-aside copy goes, so Undo can't overwrite the new files.
+    cancelPurge(args.id)
+    await downloader.purgeSetAside(args.id).catch(() => {})
     const controller = new AbortController()
     activeDownloads.set(args.id, controller)
     const startedAt = Date.now()
@@ -195,6 +219,17 @@ export function registerAiHandlers(
       return { deleted: true, inUse: false, undoable: false }
     }
     const deleted = await downloader.setAside(args.id)
+    if (deleted) {
+      // The files go for good once the Undo window ends. A restored model has no set-aside copy left to purge.
+      cancelPurge(args.id)
+      purgeTimers.set(
+        args.id,
+        schedule(async () => {
+          purgeTimers.delete(args.id)
+          await downloader.purgeSetAside(args.id)
+        }, MODEL_UNDO_WINDOW_MS)
+      )
+    }
     if (deleted && inUse) settings.update({ activeModelId: null })
     // Search goes back to keywords only: the vectors and the server go with the model.
     if (deleted && isMeaningModel(args.id)) await ai.embeddings.modelRemoved()
