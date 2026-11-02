@@ -258,7 +258,7 @@ export function MockupCard({
             </HoverActions>
           )}
 
-          {interactive && variant === 'pending-review' && (
+          {interactive && variant === 'pending-review' && onLookItOver && (
             <HoverActions>
               <Button size="sm" label="Look it over" className="w-full" onClick={onLookItOver} />
             </HoverActions>

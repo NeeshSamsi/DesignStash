@@ -188,6 +188,14 @@ describe('To stash', () => {
     expect(onLookOver).toHaveBeenCalledWith({ kind: 'from', unitId: 2 })
   })
 
+  it('To sort cards have no hover button', async () => {
+    setup(listOf(stash))
+    render(<InboxPage stage="to_sort" onSort={vi.fn()} />)
+    await screen.findByText('Single')
+    expect(card(2).querySelector('button')).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Look it over' })).toBeNull()
+  })
+
   it('Look them over opens on everything; Look over N on just the cards picked', async () => {
     setup(listOf(stash))
     const onLookOver = vi.fn()

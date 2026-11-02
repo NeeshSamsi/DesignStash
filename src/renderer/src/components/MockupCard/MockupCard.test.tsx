@@ -127,6 +127,12 @@ describe('MockupCard', () => {
       expect(screen.queryByRole('button', { name: /Star|More actions/ })).toBeNull()
     })
 
+    it('has no hover button when it has no Look it over action (To sort)', () => {
+      render(<MockupCard variant="pending-review" />)
+      expect(screen.queryByRole('button', { name: 'Look it over' })).toBeNull()
+      expect(screen.queryAllByRole('button')).toHaveLength(0)
+    })
+
     it('shows a status badge only when it has a status to show', () => {
       const { rerender } = render(<MockupCard variant="pending-review" />)
       expect(screen.queryByText('Sniffing…')).toBeNull()
