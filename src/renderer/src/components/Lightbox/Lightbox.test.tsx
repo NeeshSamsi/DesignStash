@@ -27,6 +27,13 @@ describe('Lightbox', () => {
     ).toBe('cover.webp')
   })
 
+  it('keeps its controls clear of the title bar drag region', () => {
+    render(<Lightbox open src="a.webp" onClose={vi.fn()} />)
+    // Electron sends clicks in a drag region to the window even under a layer above it.
+    expect(screen.getByRole('dialog').className).toContain('app-no-drag')
+    expect(screen.getByRole('button', { name: 'Close' }).closest('.app-no-drag')).not.toBeNull()
+  })
+
   it('Esc closes it', () => {
     const onClose = vi.fn()
     render(<Lightbox open src="a.webp" onClose={onClose} />)
