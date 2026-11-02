@@ -10,7 +10,7 @@ export const GROUP_CARD_CONTRACT = {
   figmaUrl: 'https://www.figma.com/design/fB8PHTrzz89lAQOhXbsHMK/DesignStash?node-id=220-3163',
   section: '7 · Import & grouping',
   description:
-    'A proposed pile or the Standalone tray, as a drop zone of GroupMemberThumbs. Members layout: columns follow the pile width (min tile 128, gap 12), tiles fill their cells. In code: @container on the pile body + grid-cols-2 @md:grid-cols-3 @xl:grid-cols-4 @3xl:grid-cols-5 @4xl:grid-cols-6 @5xl:grid-cols-7 @6xl:grid-cols-8. The header is a band and acts as the pile’s handle: click to select the pile, drag it to move the whole pile. Marquee (like Figma): selects tiles across piles; a pile is only selected once the box covers all its tiles and reaches its header. No confidence badge: we only suggest piles we’re confident about. Header: [folder icon] title · count badge · reason badge · ⋯ — title and badge rules: design/specs/pile-titles.md.',
+    'A proposed pile or the Standalone tray, as a drop zone of GroupMemberThumbs. Members layout: columns follow the pile width (min tile 128, gap 12), tiles fill their cells. In code: @container on the pile body + grid-cols-2 @md:grid-cols-3 @xl:grid-cols-4 @3xl:grid-cols-5 @4xl:grid-cols-6 @5xl:grid-cols-7 @6xl:grid-cols-8. The header is a band and acts as the pile’s handle: click to select the pile, drag it to move the whole pile. Marquee (like Figma): selects tiles across piles; a pile is only selected once the box covers all its tiles and reaches its header. No confidence badge: we only suggest piles we’re confident about. Header: [folder icon] title · count badge · reason badge · ⋯ — title and badge rules: design/specs/pile-titles.md. Suggested (2026-11-03): show-suggested puts an info Badge “Suggested” before the count on a pile the app proposed (same zip, folder or file-name stem). It goes once the person changes that pile, and hides while the pile is a merge target.',
   code: 'screens/sort/SortBoard.tsx',
   axes: {
     variant: ['group', 'standalone'],
@@ -25,7 +25,8 @@ export const GROUP_CARD_CONTRACT = {
   disabled: false,
   booleans: {
     showReason: false,
-    showFolder: true
+    showFolder: true,
+    showSuggested: false
   },
   texts: {
     title: 'iPhone 15 Clay'
@@ -55,6 +56,8 @@ export interface GroupCardContractProps {
   showReason?: boolean
   /** Figma boolean. Default `true`. */
   showFolder?: boolean
+  /** Figma boolean. Default `false`. */
+  showSuggested?: boolean
   /** Figma text. Default "iPhone 15 Clay". */
   title?: string
   /** Slot — free content slot. */
@@ -67,5 +70,6 @@ export const GROUP_CARD_DEFAULTS = {
   state: 'idle',
   showReason: false,
   showFolder: true,
+  showSuggested: false,
   title: 'iPhone 15 Clay'
 } satisfies GroupCardContractProps
