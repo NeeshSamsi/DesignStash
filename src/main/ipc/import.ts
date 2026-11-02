@@ -26,6 +26,8 @@ export function registerImportHandlers(ctx: HandlerContext): void {
       mockupsArrived(ctx, ids)
       countsChanged(ctx)
     },
+    // A file that brought its mockup back from Trash: the library page reads its list again.
+    onRestored: () => push(IPC_CHANNELS.LIBRARY_CHANGED, { reason: 'restored' }),
     // "Undo import of 12 mockups": its undo moves what came in to Trash, redo brings it back.
     onStopped: (ids) =>
       ctx.undo.record(

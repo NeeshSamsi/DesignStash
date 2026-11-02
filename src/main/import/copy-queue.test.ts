@@ -61,6 +61,7 @@ beforeEach(() => {
 
 afterEach(async () => {
   stopped = []
+  restored = []
   // A queue can still have a pump scheduled; let every one settle before the database closes.
   for (const q of queues.splice(0)) await q.idle()
   sqlite.close()
@@ -70,12 +71,15 @@ afterEach(async () => {
 const queues: CopyQueue[] = []
 /** Every haul that stopped having landed something, as the undo history is told about it. */
 let stopped: number[][] = []
+/** Every batch of mockups a dropped file brought back from Trash. */
+let restored: number[][] = []
 const queue = (over: Partial<CopyQueueDeps> = {}) => {
   const q = new CopyQueue({
     repo,
     libraryRoot: root,
     onProgress: (e) => events.push(e),
     onLanded: (ids) => landed.push(ids),
+    onRestored: (ids) => restored.push(ids),
     onStopped: (ids) => stopped.push(ids),
     deps: {
       resolveCover: async (input) => {
@@ -632,6 +636,19 @@ describe('a file whose mockup is in Trash', () => {
     expect(status.files[0]).toMatchObject({ status: 'done', mockupId: id, restored: true })
     expect(status.skipped.duplicate).toBe(0)
     expect(landed).toEqual([[id]])
+  })
+
+  it('tells the library when a file brought its mockup back, and stays quiet for a new one', async () => {
+    const id = await landed1('a.psd', 'SAME')
+    expect(restored).toEqual([])
+    repo.trash.moveToTrash(id)
+    psd('b.psd', 'NEW')
+
+    const q = queue()
+    await q.start([join(drop, 'a.psd'), join(drop, 'b.psd')])
+    await q.idle()
+
+    expect(restored).toEqual([[id]])
   })
 
   it('marks only the row of a file that brought its mockup back, after a restart too', async () => {

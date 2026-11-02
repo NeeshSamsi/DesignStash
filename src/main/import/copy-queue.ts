@@ -93,6 +93,8 @@ export interface CopyQueueOptions {
   onProgress?: (progress: CopyProgress) => void
   /** Called with the mockups that just landed in To sort, so the AI queue can pick them up. */
   onLanded?: (ids: number[]) => void
+  /** Called with the mockups a dropped file brought back from Trash, so the library views can read again. */
+  onRestored?: (ids: number[]) => void
   /**
    * Called once when a haul stops (done or cancelled) having landed something, with what it
    * brought in. Returns the undo entry for it, which the haul's figures then carry.
@@ -386,6 +388,7 @@ export class CopyQueue {
         this.restoredJobs.get(haulId)?.add(job.id)
         this.emit(haulId, job.id)
         this.opts.onLanded?.([twin.id])
+        this.opts.onRestored?.([twin.id])
         return
       }
       if (twin) {

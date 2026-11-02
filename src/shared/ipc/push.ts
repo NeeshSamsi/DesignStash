@@ -25,9 +25,10 @@ export const PUSH_CONTRACT = {
   [IPC_CHANNELS.LOOK_OVER_DRAFT]: { payload: LookOverItemSchema },
   /**
    * Something in the stash folder changed outside the app, so the library views read again. `covers`:
-   * a cover the list had seen on disk changed or went (cover-watch).
+   * a cover the list had seen on disk changed or went (cover-watch). `restored`: a dropped file
+   * brought its mockup back from Trash.
    */
-  [IPC_CHANNELS.LIBRARY_CHANGED]: { payload: z.object({ reason: z.literal('covers') }) },
+  [IPC_CHANNELS.LIBRARY_CHANGED]: { payload: z.object({ reason: z.enum(['covers', 'restored']) }) },
   /** The undo history changed: the next labels, and which toasts' Undo is still allowed. */
   [IPC_CHANNELS.UNDO_STATE]: { payload: UndoStateSchema }
 } as const satisfies { [C in PushChannel]: { payload: z.ZodType } }
