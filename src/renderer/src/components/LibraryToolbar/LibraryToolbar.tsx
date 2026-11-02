@@ -49,7 +49,7 @@ const HAIRLINE_SORT =
   'border-subtle bg-transparent type-caption-xs-regular hover:border-input data-[size=sm]:py-2'
 
 /**
- * LibraryToolbar — Filter (+count) → TagFilterPopover, active chips + Clear, stats, sort Select.
+ * LibraryToolbar — sort Select, then Filter (+count) → TagFilterPopover, active chips + Clear, with stats at the right.
  * Figma: https://www.figma.com/design/fB8PHTrzz89lAQOhXbsHMK/DesignStash?node-id=217-2228
  * Search lives in the title bar. The toolbar always shows, even at 0 items, so content starts at
  * the same height on every screen.
@@ -81,31 +81,7 @@ export function LibraryToolbar({
       data-filters={active ? 'active' : 'none'}
       className={cn(libraryToolbarVariants({ filters: active ? 'active' : 'none' }), className)}
     >
-      <div className="flex flex-wrap items-center gap-2">
-        <TagFilterPopover {...tagFilter} trigger={filterButton} />
-        {active && (
-          <>
-            <Badge aria-label={`${picked.length} filters`}>{picked.length}</Badge>
-            {picked.map((chip) => (
-              <TagChip
-                key={chip.key}
-                variant="filter"
-                showCategory={chip.category !== undefined}
-                category={chip.category ?? ''}
-                label={chip.label}
-                {...(chip.onRemove ? { onRemove: chip.onRemove } : {})}
-              />
-            ))}
-            <Button variant="link" size="xs" onClick={onClearFilters}>
-              Clear
-            </Button>
-          </>
-        )}
-      </div>
-      <div className="flex items-center gap-4">
-        {props.showStats && props.stats !== '' && (
-          <p className="type-caption-xs-regular text-tertiary">{props.stats}</p>
-        )}
+      <div data-slot="toolbar-lead" className="flex min-w-0 items-start gap-2">
         <Select
           size="sm"
           value={sort}
@@ -115,7 +91,31 @@ export function LibraryToolbar({
           className={HAIRLINE_SORT}
           onValueChange={(value) => onSortChange?.(value as LibrarySort)}
         />
+        <div className="flex min-w-0 flex-wrap items-center gap-2">
+          <TagFilterPopover {...tagFilter} trigger={filterButton} />
+          {active && (
+            <>
+              <Badge aria-label={`${picked.length} filters`}>{picked.length}</Badge>
+              {picked.map((chip) => (
+                <TagChip
+                  key={chip.key}
+                  variant="filter"
+                  showCategory={chip.category !== undefined}
+                  category={chip.category ?? ''}
+                  label={chip.label}
+                  {...(chip.onRemove ? { onRemove: chip.onRemove } : {})}
+                />
+              ))}
+              <Button variant="link" size="xs" onClick={onClearFilters}>
+                Clear
+              </Button>
+            </>
+          )}
+        </div>
       </div>
+      {props.showStats && props.stats !== '' && (
+        <p className="shrink-0 type-caption-xs-regular text-tertiary">{props.stats}</p>
+      )}
     </div>
   )
 }

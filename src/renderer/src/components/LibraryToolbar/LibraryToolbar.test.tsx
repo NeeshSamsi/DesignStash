@@ -71,6 +71,20 @@ describe('LibraryToolbar', () => {
     expect(trigger.textContent).toContain('Date added')
   })
 
+  it('puts the sort first on the left with Filter right after it, so neither moves with the sidebar', () => {
+    render(<LibraryToolbar chips={[{ key: 'a', label: 'Clay' }]} stats="3 of 12 selected" />)
+    const sort = screen.getByRole('combobox', { name: 'Sort order' })
+    const filter = screen.getByRole('button', { name: /Filter/ })
+    const stats = screen.getByText('3 of 12 selected')
+    expect(sort.compareDocumentPosition(filter) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(filter.compareDocumentPosition(stats) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    // Sort and Filter share the left group; the stats sit apart from it.
+    const left = sort.closest('[data-slot="toolbar-lead"]')
+    expect(left).not.toBeNull()
+    expect(left!.contains(filter)).toBe(true)
+    expect(left!.contains(stats)).toBe(false)
+  })
+
   it('draws Filter and the sort as hairline controls with smaller text', () => {
     render(<LibraryToolbar />)
     const filter = screen.getByRole('button', { name: /Filter/ })
