@@ -21,6 +21,8 @@ export interface BoardPile {
   id: string
   /** Mockup ids, the top first. */
   memberIds: number[]
+  /** Still the pile the app proposed: shows "Suggested" until the person changes it. */
+  suggested?: boolean
 }
 
 export type DropTarget =
@@ -71,7 +73,7 @@ const HISTORY_LIMIT = 100
 export interface BoardSource {
   members: GroupMember[]
   /** Piles, top first. Anything not listed stands alone. */
-  groups: { id: string; memberIds: number[] }[]
+  groups: { id: string; memberIds: number[]; suggested?: boolean | undefined }[]
   stashedTitles?: Record<string, string>
 }
 
@@ -87,7 +89,8 @@ export function boardFromProposal(
       id: g.id,
       memberIds: [...g.members]
         .sort((a, b) => Number(b.isPrimary) - Number(a.isPrimary))
-        .map((m) => m.mockupId)
+        .map((m) => m.mockupId),
+      suggested: true
     })),
     stashedTitles
   })
@@ -117,7 +120,8 @@ export function createBoard({ members, groups, stashedTitles = {} }: BoardSource
   const piles: BoardPile[] = []
   for (const group of groups) {
     const memberIds = group.memberIds.filter((id) => tiles[id] && !placed.has(id) && placed.add(id))
-    if (memberIds.length >= 2) piles.push({ id: group.id, memberIds })
+    if (memberIds.length >= 2)
+      piles.push({ id: group.id, memberIds, ...(group.suggested ? { suggested: true } : {}) })
     else memberIds.forEach((id) => placed.delete(id))
   }
   const standalone = members.map((m) => m.mockupId).filter((id) => !placed.has(id))
@@ -140,7 +144,11 @@ export function createBoard({ members, groups, stashedTitles = {} }: BoardSource
 export function toSortBoard(state: BoardState, batchId: string): SortBoard {
   return {
     batchId,
-    groups: state.piles.map((p) => ({ id: p.id, memberIds: [...p.memberIds] })),
+    groups: state.piles.map((p) => ({
+      id: p.id,
+      memberIds: [...p.memberIds],
+      ...(p.suggested ? { suggested: true } : {})
+    })),
     singletonIds: [...state.standalone]
   }
 }
@@ -154,7 +162,7 @@ export function toSortBoard(state: BoardState, batchId: string): SortBoard {
 export function mergeBoard(whole: SortBoard, part: SortBoard, freshId: () => string): SortBoard {
   const moved = new Set([...part.groups.flatMap((g) => g.memberIds), ...part.singletonIds])
   const kept = whole.groups.map((g) => ({
-    id: g.id,
+    ...g,
     memberIds: g.memberIds.filter((id) => !moved.has(id))
   }))
   const piles = kept.filter((g) => g.memberIds.length >= 2)
@@ -364,9 +372,24 @@ interface Change {
   selectedPiles?: string[]
 }
 
+/** A pile the person changed (tiles in or out, a new top) is theirs from then on: no "Suggested". */
+function ownIfChanged(before: BoardState, pile: BoardPile): BoardPile {
+  if (!pile.suggested) return pile
+  const was = getPile(before, pile.id)
+  const same =
+    !!was &&
+    was.memberIds.length === pile.memberIds.length &&
+    was.memberIds.every((id, i) => id === pile.memberIds[i])
+  if (same) return pile
+  return { id: pile.id, memberIds: pile.memberIds }
+}
+
 /** Applies a change, settles small piles and records one undo step. */
 function commit(state: BoardState, change: Change): BoardState {
-  const settled = settle(change.piles, change.standalone)
+  const settled = settle(
+    change.piles.map((p) => ownIfChanged(state, p)),
+    change.standalone
+  )
   const survivors = new Set(settled.piles.map((p) => p.id))
   const selectedPiles = (change.selectedPiles ?? state.selectedPiles).filter((id) =>
     survivors.has(id)

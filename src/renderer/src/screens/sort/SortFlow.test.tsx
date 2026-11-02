@@ -19,14 +19,25 @@ const menuActions = { focusSearch: () => {} }
 vi.mock('@renderer/stores/toastStore', () => ({ toast: vi.fn(), stepToast: vi.fn() }))
 
 // dnd-kit's pointer sensor needs real pointer events; drive its callbacks directly instead.
-const dnd = vi.hoisted(() => ({ props: null as DndContextProps | null }))
+// Droppables are recorded with whether they sit inside the DndContext: one outside it is never found.
+const dnd = vi.hoisted(() => ({
+  props: null as DndContextProps | null,
+  droppables: [] as { id: string; inside: boolean }[],
+  inside: null as unknown as React.Context<boolean>
+}))
 vi.mock('@dnd-kit/core', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@dnd-kit/core')>()
+  const { createContext, useContext } = await import('react')
+  dnd.inside = createContext(false)
   return {
     ...actual,
     DndContext: (props: DndContextProps) => {
       dnd.props = props
-      return <>{props.children}</>
+      return <dnd.inside.Provider value>{props.children}</dnd.inside.Provider>
+    },
+    useDroppable: (args: Parameters<typeof actual.useDroppable>[0]) => {
+      dnd.droppables.push({ id: String(args.id), inside: useContext(dnd.inside) })
+      return actual.useDroppable(args)
     }
   }
 })
@@ -142,6 +153,7 @@ const dragEnd = (active: string, over: string | null) =>
   )
 
 beforeEach(() => {
+  dnd.droppables.length = 0
   vi.mocked(toast).mockClear()
   vi.mocked(stepToast).mockClear()
 })
@@ -496,6 +508,28 @@ describe('drag and drop (S3, S5, S7, S8)', () => {
     expect(stepToast).not.toHaveBeenCalled()
   })
 
+  it('shows Suggested on the proposed piles until the person changes one (S1)', async () => {
+    setupApi()
+    mount()
+    await ready()
+    expect(within(pile('phones')).getByText('Suggested')).toBeTruthy()
+    expect(within(pile('mugs')).getByText('Suggested')).toBeTruthy()
+    dragStart('tile:5')
+    dragEnd('tile:5', 'tray')
+    expect(within(pile('phones')).getByText('Suggested')).toBeTruthy()
+    expect(within(pile('mugs')).queryByText('Suggested')).toBeNull()
+  })
+
+  it('registers On its own as a drop target inside the drag context, so empty space in it takes a drop (S2)', async () => {
+    setupApi()
+    mount()
+    await ready()
+    expect(dnd.droppables.filter((d) => d.id === 'tray').map((d) => d.inside)).toEqual(
+      expect.arrayContaining([true])
+    )
+    expect(dnd.droppables.filter((d) => !d.inside)).toEqual([])
+  })
+
   it('cancelling a drag leaves the board as it was (S3.E5)', async () => {
     setupApi()
     mount()
@@ -571,8 +605,8 @@ describe('leaving', () => {
       {
         batchId: TO_SORT_BOARD,
         groups: [
-          { id: 'phones', memberIds: [1, 2, 3, 4] },
-          { id: 'mugs', memberIds: [5, 6, 7] }
+          { id: 'phones', memberIds: [1, 2, 3, 4], suggested: true },
+          { id: 'mugs', memberIds: [5, 6, 7], suggested: true }
         ],
         singletonIds: [8, 9, 10]
       }
@@ -688,9 +722,9 @@ describe('leaving', () => {
         {
           batchId: TO_SORT_BOARD,
           groups: [
-            { id: 'phones', memberIds: [1, 4] },
-            { id: 'mugs', memberIds: [5, 6, 7] },
-            { id: expect.any(String), memberIds: [2, 3] }
+            { id: 'phones', memberIds: [1, 4], suggested: true },
+            { id: 'mugs', memberIds: [5, 6, 7], suggested: true },
+            { id: expect.any(String), memberIds: [2, 3], suggested: true }
           ],
           singletonIds: [9, 10, 8]
         }

@@ -66,6 +66,12 @@ const freshPileId = () =>
 
 const boardReducer = makeBoardReducer(freshPileId)
 
+/** The piles to make real: only who is in each, since a confirmed pile is no longer a suggestion. */
+const confirmed = (board: SavedBoard): SavedBoard => ({
+  ...board,
+  groups: board.groups.map(({ id, memberIds }) => ({ id, memberIds }))
+})
+
 function BoardSkeleton() {
   return (
     <div aria-hidden className="grid grid-cols-2 gap-6">
@@ -173,7 +179,7 @@ function SortSession({ initial, whole, copying, onClose, onLookThemOver }: Sessi
     setBusy(true)
     const res = await window.api.invoke(
       IPC_CHANNELS.GROUPING_CONFIRM,
-      toSortBoard(latest.current, TO_SORT_BOARD)
+      confirmed(toSortBoard(latest.current, TO_SORT_BOARD))
     )
     setBusy(false)
     if (!res.success) {

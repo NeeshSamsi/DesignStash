@@ -65,7 +65,14 @@ export const COULDNT_SUGGEST_PILES = 'Couldn’t suggest piles. You can still so
 export const SortBoardSchema = z.object({
   /** TO_SORT_BOARD. */
   batchId: z.string(),
-  groups: z.array(z.object({ id: z.string(), memberIds: z.array(z.number()).min(2) })),
+  groups: z.array(
+    z.object({
+      id: z.string(),
+      memberIds: z.array(z.number()).min(2),
+      /** Still the pile the app proposed. Left out once the person changes it, and in boards saved before this existed. */
+      suggested: z.boolean().optional()
+    })
+  ),
   singletonIds: z.array(z.number())
 })
 export type SortBoard = z.infer<typeof SortBoardSchema>

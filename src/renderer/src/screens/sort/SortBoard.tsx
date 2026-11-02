@@ -9,6 +9,7 @@ import {
   type PointerEvent as ReactPointerEvent,
   type RefObject
 } from 'react'
+import { createPortal } from 'react-dom'
 import {
   DndContext,
   DragOverlay,
@@ -160,6 +161,7 @@ function Pile({
       pileId={pile.id}
       title={title.title}
       showFolder={title.source === 'folder'}
+      suggested={pile.suggested === true}
       showReason={title.reason !== undefined}
       {...(title.reason ? { reason: title.reason } : {})}
       count={pile.memberIds.length}
@@ -183,6 +185,35 @@ function Pile({
         onMenu({ kind: 'pile', pileId: pile.id }, { x: box.left, y: box.bottom })
       }}
       members={children}
+    />
+  )
+}
+
+/**
+ * The On its own tray: a drop zone for the whole card. It sits in its own component so its
+ * droppable registers inside the board's DndContext; one registered above it is never found.
+ */
+function Tray({
+  count,
+  dropping,
+  children
+}: {
+  count: number
+  /** A drag is over it. */
+  dropping: boolean
+  /** Its tiles and drop ghosts; none when it is empty. */
+  children: React.ReactNode
+}) {
+  const tray = useDroppable({ id: TRAY })
+  return (
+    <GroupCard
+      ref={(node: HTMLDivElement | null) => tray.setNodeRef(node)}
+      data-tray=""
+      className="flex-1 @container/pile"
+      variant="standalone"
+      state={count === 0 ? 'empty' : dropping ? 'drag-over' : 'idle'}
+      count={count}
+      members={count === 0 ? null : children}
     />
   )
 }
@@ -384,7 +415,6 @@ export function SortBoard({
     if (next !== null) focusTile(next)
   }
 
-  const tray = useDroppable({ id: TRAY })
   const lastIsAlone = state.piles.length % 2 === 1
 
   useEffect(() => {
@@ -477,34 +507,14 @@ export function SortBoard({
             ))}
           </div>
         )}
-        <GroupCard
-          ref={(node: HTMLDivElement | null) => tray.setNodeRef(node)}
-          data-tray=""
-          className="flex-1 @container/pile"
-          variant="standalone"
-          state={
-            state.standalone.length === 0
-              ? 'empty'
-              : over?.kind === 'standalone'
-                ? 'drag-over'
-                : 'idle'
-          }
-          count={state.standalone.length}
-          members={
-            state.standalone.length === 0 ? null : (
-              <>
-                {state.standalone.map((id, i) => tile(id, i, false))}
-                {over?.kind === 'standalone' &&
-                  drag?.kind === 'tiles' &&
-                  drag.ids
-                    .filter((id) => !state.standalone.includes(id))
-                    .map((id) => (
-                      <GroupMemberThumb key={`ghost-${id}`} state="drop-ghost" filename="" />
-                    ))}
-              </>
-            )
-          }
-        />
+        <Tray count={state.standalone.length} dropping={over?.kind === 'standalone'}>
+          {state.standalone.map((id, i) => tile(id, i, false))}
+          {over?.kind === 'standalone' &&
+            drag?.kind === 'tiles' &&
+            drag.ids
+              .filter((id) => !state.standalone.includes(id))
+              .map((id) => <GroupMemberThumb key={`ghost-${id}`} state="drop-ghost" filename="" />)}
+        </Tray>
         {marquee.box && (
           <div
             aria-hidden
@@ -518,28 +528,32 @@ export function SortBoard({
           />
         )}
       </div>
-      <DragOverlay dropAnimation={null}>
-        {grabbed && (
-          <div className="relative w-32">
-            <GroupMemberThumb state="lifted" filename={grabbed.fileName} />
-            {draggedTiles.length > 1 && (
-              <Badge variant="primary" className="absolute -top-2 -right-2">
-                {draggedTiles.length}
-              </Badge>
-            )}
-          </div>
-        )}
-        {grabbedPile && (
-          <GroupCard
-            state="lifted"
-            title={titleOfPile(state, grabbedPile).title}
-            count={grabbedPile.memberIds.length}
-            showFolder={titleOfPile(state, grabbedPile).source === 'folder'}
-            members={<span />}
-            className="w-80"
-          />
-        )}
-      </DragOverlay>
+      {/* In the body: a fixed overlay inside the modal is placed from the modal's own corner (its centring transform), not the window's. */}
+      {createPortal(
+        <DragOverlay dropAnimation={null}>
+          {grabbed && (
+            <div className="relative w-32">
+              <GroupMemberThumb state="lifted" filename={grabbed.fileName} />
+              {draggedTiles.length > 1 && (
+                <Badge variant="primary" className="absolute -top-2 -right-2">
+                  {draggedTiles.length}
+                </Badge>
+              )}
+            </div>
+          )}
+          {grabbedPile && (
+            <GroupCard
+              state="lifted"
+              title={titleOfPile(state, grabbedPile).title}
+              count={grabbedPile.memberIds.length}
+              showFolder={titleOfPile(state, grabbedPile).source === 'folder'}
+              members={<span />}
+              className="w-80"
+            />
+          )}
+        </DragOverlay>,
+        document.body
+      )}
       <span id={keysHelp} className="sr-only">
         {KEYS_HELP}
       </span>

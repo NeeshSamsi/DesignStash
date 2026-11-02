@@ -53,7 +53,7 @@ export class SortBoardRepository {
     const singletonIds = take(saved.singletonIds)
     for (const group of saved.groups) {
       const members = take(group.memberIds)
-      if (members.length >= 2) groups.push({ id: group.id, memberIds: members })
+      if (members.length >= 2) groups.push({ ...group, memberIds: members })
       else singletonIds.push(...members)
     }
     for (const id of waiting) if (!placed.has(id)) singletonIds.push(id)
@@ -70,7 +70,7 @@ export class SortBoardRepository {
     if (!saved) return
     const gone = new Set(ids)
     const keep = (list: number[]) => list.filter((id) => !gone.has(id))
-    const groups = saved.groups.map((g) => ({ id: g.id, memberIds: keep(g.memberIds) }))
+    const groups = saved.groups.map((g) => ({ ...g, memberIds: keep(g.memberIds) }))
     const board: SortBoard = {
       batchId: TO_SORT_BOARD,
       groups: groups.filter((g) => g.memberIds.length >= 2),

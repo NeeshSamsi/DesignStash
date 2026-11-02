@@ -57,6 +57,27 @@ describe('SortBoardRepository', () => {
     })
   })
 
+  it('keeps which piles are still the app’s suggestion, through load and through confirming some', () => {
+    const [a, b, c, d, e] = toSort(5) as [number, number, number, number, number]
+    boards.save({
+      batchId: TO_SORT_BOARD,
+      groups: [
+        { id: 'p1', memberIds: [a, b], suggested: true },
+        { id: 'p2', memberIds: [c, d, e] }
+      ],
+      singletonIds: []
+    })
+    expect(boards.load()?.groups).toEqual([
+      { id: 'p1', memberIds: [a, b], suggested: true },
+      { id: 'p2', memberIds: [c, d, e] }
+    ])
+    boards.remove([e])
+    expect(boards.load()?.groups).toEqual([
+      { id: 'p1', memberIds: [a, b], suggested: true },
+      { id: 'p2', memberIds: [c, d] }
+    ])
+  })
+
   it('saving again replaces the board', () => {
     const [a, b] = toSort(2) as [number, number]
     boards.save({
