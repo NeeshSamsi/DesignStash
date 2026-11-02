@@ -46,13 +46,28 @@ describe('TagChip', () => {
 
   it('shows the × always once marked, and “Writing with AI…” pulsing while thinking', () => {
     const marked = render(<TagChip variant="removable" state="marked" />)
-    expect(screen.getByRole('button', { name: 'Remove iPhone' }).className).not.toContain('hidden')
+    expect(screen.getByRole('button', { name: 'Remove iPhone' }).className).not.toMatch(
+      /(^|\s)hidden(\s|$)/
+    )
     marked.unmount()
     render(<TagChip variant="suggested" state="thinking" />)
     expect(screen.queryByText('iPhone')).toBeNull()
     const writing = screen.getByText('Writing with AI…')
     expect(writing.className).toContain('animate-pulse')
     expect(writing.className).toContain('motion-reduce:animate-none')
+  })
+
+  it('grows the × in on hover or focus with the fast duration and ease-out, and none under reduced motion', () => {
+    render(<TagChip variant="removable" />)
+    const x = screen.getByRole('button', { name: 'Remove iPhone' })
+    // Always in the layout, collapsed to nothing, so the pill can animate its width.
+    expect(x.className).not.toMatch(/(^|\s)hidden(\s|$)/)
+    expect(x.className).toMatch(/(^|\s)w-0(\s|$)/)
+    expect(x.className).toContain('group-hover/chip:w-4')
+    expect(x.className).toContain('group-focus-within/chip:w-4')
+    expect(x.className).toContain('motion-safe:transition-all')
+    expect(x.className).toContain('motion-safe:duration-(--duration-fast)')
+    expect(x.className).toContain('motion-safe:ease-out')
   })
 
   it('removed: a tag an edit takes out, struck and muted, with nothing to press', () => {
