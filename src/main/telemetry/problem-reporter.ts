@@ -11,8 +11,23 @@ export const REPORT_LIMITS = {
   /** Characters of facts plus log tail. */
   details: 40000,
   /** Reports waiting for the next launch. */
-  queued: 5
+  queued: 5,
+  /** Bytes of JPEG in an attached screenshot. */
+  screenshotBytes: 600_000
 } as const
+
+export type FeedbackKind = 'problem' | 'idea' | 'other'
+export type FeedbackFrom = 'menu' | 'settings' | 'error'
+
+/** What a report carries besides the person's words and the details they saw. */
+export interface ReportExtras {
+  kind?: FeedbackKind
+  from?: FeedbackFrom
+  /** A JPEG data URL, attached only when the person ticked the box. */
+  screenshot?: string
+  /** Ids of this launch's recent exceptions, so a report and its error can be found together. */
+  relatedExceptionIds?: string[]
+}
 
 export type SendOutcome = 'sent' | 'queued' | 'unavailable'
 
@@ -20,6 +35,19 @@ interface QueuedReport {
   message: string
   details: string
   at: string
+  kind?: FeedbackKind
+  from?: FeedbackFrom
+  screenshot?: string
+  relatedExceptionIds?: string[]
+}
+
+const JPEG_PREFIX = 'data:image/jpeg;base64,'
+
+/** The screenshot, if it is a JPEG data URL within the size cap. Anything else is left out. */
+function acceptedScreenshot(value: string | undefined): string | undefined {
+  if (!value?.startsWith(JPEG_PREFIX)) return undefined
+  const bytes = Math.floor(((value.length - JPEG_PREFIX.length) * 3) / 4)
+  return bytes <= REPORT_LIMITS.screenshotBytes ? value : undefined
 }
 
 export interface ProblemReporterOptions {
@@ -71,12 +99,19 @@ export class ProblemReporter {
   }
 
   /** Send now. A network failure keeps the report for the next launch; a refusal does not. */
-  async send(message: string, details: string): Promise<SendOutcome> {
+  async send(message: string, details: string, extras: ReportExtras = {}): Promise<SendOutcome> {
     if (!this.canSend) return 'unavailable'
+    const screenshot = acceptedScreenshot(extras.screenshot)
     const report: QueuedReport = {
       message: scrubText(message).slice(0, REPORT_LIMITS.message),
       details: scrubText(details).slice(0, REPORT_LIMITS.details),
-      at: this.now().toISOString()
+      at: this.now().toISOString(),
+      kind: extras.kind ?? 'problem',
+      from: extras.from ?? 'menu',
+      ...(screenshot !== undefined && { screenshot }),
+      ...(extras.relatedExceptionIds?.length && {
+        relatedExceptionIds: extras.relatedExceptionIds
+      })
     }
     const result = await this.post(report)
     if (result === 'sent') return 'sent'
@@ -113,6 +148,13 @@ export class ProblemReporter {
           properties: {
             message: report.message,
             details: report.details,
+            kind: report.kind ?? 'problem',
+            from: report.from ?? 'menu',
+            has_screenshot: report.screenshot !== undefined,
+            ...(report.screenshot !== undefined && { screenshot: report.screenshot }),
+            ...(report.relatedExceptionIds?.length && {
+              related_exception_ids: report.relatedExceptionIds
+            }),
             $process_person_profile: false,
             $geoip_disable: true
           }

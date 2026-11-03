@@ -1,7 +1,8 @@
 import { release } from 'node:os'
-import { app, clipboard, dialog } from 'electron'
+import { app, BrowserWindow, clipboard, dialog } from 'electron'
 import { IPC_CHANNELS } from '@shared/ipc'
 import { buildReport, buildReportDetails, REPORT_LOG_LINES, type ReportFacts } from '../app/report'
+import { fitScreenshot, type CapturedImage } from '../app/report-screenshot'
 import { logTail } from '../logger'
 import type { ProblemReporter } from '../telemetry/problem-reporter'
 import { checkFolder, getBootStatus } from '../boot-status'
@@ -22,6 +23,13 @@ export interface BootHandlerDeps {
   logTail?: (lines: number) => string
   /** The crash line for the report, e.g. "none in the last 7 days". */
   crashLine?: () => string
+  /** The window as an image, for the feedback screenshot. The focused window by default. */
+  captureWindow?: () => Promise<CapturedImage | null>
+}
+
+async function captureFocusedWindow(): Promise<CapturedImage | null> {
+  const win = BrowserWindow.getFocusedWindow() ?? BrowserWindow.getAllWindows()[0]
+  return win ? win.webContents.capturePage() : null
 }
 
 /**
@@ -84,21 +92,38 @@ export function registerBootHandlers({ settings, repo, ...deps }: BootHandlerDep
       ...(crashes !== undefined && { crashes })
     }
   }
-  const details = () => buildReportDetails(facts(), readTail(REPORT_LOG_LINES))
+  const details = (context?: { title: string; screen: string }) =>
+    buildReportDetails(facts(), readTail(REPORT_LOG_LINES), context)
+  const captureWindow = deps.captureWindow ?? captureFocusedWindow
 
   registerIpcHandler(IPC_CHANNELS.REPORT_COPY, async (args) => {
     const action = args?.action ?? 'copy'
-    if (action === 'preview') return { copied: false, text: details() }
+    if (action === 'preview') return { copied: false, text: details(args?.context) }
     if (action === 'send') {
-      const outcome = (await deps.reporter?.send(args?.message ?? '', details())) ?? 'unavailable'
+      const outcome =
+        (await deps.reporter?.send(args?.message ?? '', details(args?.context), {
+          ...(args?.kind && { kind: args.kind }),
+          ...(args?.from && { from: args.from }),
+          ...(args?.screenshot && { screenshot: args.screenshot })
+        })) ?? 'unavailable'
       return { copied: false, outcome }
     }
     if (action === 'copy-full') {
       const message = args?.message?.trim()
-      writeClipboard(message ? `${message}\n\n${details()}` : details())
+      const text = details(args?.context)
+      writeClipboard(message ? `${message}\n\n${text}` : text)
       return { copied: true }
     }
     writeClipboard(buildReport(facts()))
     return { copied: true }
+  })
+
+  registerIpcHandler(IPC_CHANNELS.REPORT_CAPTURE, async () => {
+    try {
+      const image = await captureWindow()
+      return { dataUrl: (image && fitScreenshot(image)?.dataUrl) ?? null }
+    } catch {
+      return { dataUrl: null }
+    }
   })
 }

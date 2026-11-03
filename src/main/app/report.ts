@@ -46,7 +46,14 @@ export function buildReport(facts: ReportFacts): string {
  * What "Report a problem" shows and sends besides the tester's own words: the facts above and the
  * tail of the log. Both are scrubbed, and the dialog shows this exact text.
  */
-export function buildReportDetails(facts: ReportFacts, logTail: string): string {
+export function buildReportDetails(
+  facts: ReportFacts,
+  logTail: string,
+  context?: { title: string; screen: string }
+): string {
   const log = scrubText(logTail).trim()
-  return `${buildReport(facts)}\n\nLog (last ${REPORT_LOG_LINES} lines):\n${log || 'No log lines yet.'}`
+  const opened = context
+    ? `\n${scrubText(`Opened from an error: ${context.title}\nScreen: ${context.screen}`)}`
+    : ''
+  return `${buildReport(facts)}${opened}\n\nLog (last ${REPORT_LOG_LINES} lines):\n${log || 'No log lines yet.'}`
 }

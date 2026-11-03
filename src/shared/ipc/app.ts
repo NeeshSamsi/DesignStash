@@ -44,6 +44,21 @@ export const RendererErrorReportSchema = z.object({
 
 export type RendererErrorReport = z.infer<typeof RendererErrorReportSchema>
 
+/** What kind of feedback the person is sending. */
+export const FeedbackKindSchema = z.enum(['problem', 'idea', 'other'])
+export type FeedbackKind = z.infer<typeof FeedbackKindSchema>
+
+/** Where the dialog was opened from. */
+export const FeedbackFromSchema = z.enum(['menu', 'settings', 'error'])
+export type FeedbackFrom = z.infer<typeof FeedbackFromSchema>
+
+/** The error a report was opened from: its title and the screen it was on. Plain app wording. */
+export const FeedbackContextSchema = z.object({
+  title: z.string().max(300),
+  screen: z.string().max(100)
+})
+export type FeedbackContext = z.infer<typeof FeedbackContextSchema>
+
 /** App info and health. */
 export const appContract = {
   [IPC_CHANNELS.APP_INFO]: {
@@ -72,15 +87,22 @@ export const appContract = {
   },
   [IPC_CHANNELS.LICENCES_TEXT]: { request: z.void(), response: z.object({ text: z.string() }) },
   /**
-   * "Report a problem". No request (or `copy`) copies the short facts report. `preview` returns the
+   * "Send feedback". No request (or `copy`) copies the short facts report. `preview` returns the
    * full text that Send would carry (facts plus log tail) without sending or copying. `send` posts
    * `message` with that text to PostHog; `copy-full` puts message and text on the clipboard.
+   * `context` is the error a report was opened from; it joins the text the person sees.
+   * `kind`, `from` and `screenshot` (a JPEG data URL, only when the person ticked the box) ride
+   * with `send`.
    */
   [IPC_CHANNELS.REPORT_COPY]: {
     request: z
       .object({
         action: z.enum(['copy', 'preview', 'send', 'copy-full']),
-        message: z.string().max(20000).optional()
+        message: z.string().max(20000).optional(),
+        kind: FeedbackKindSchema.optional(),
+        from: FeedbackFromSchema.optional(),
+        context: FeedbackContextSchema.optional(),
+        screenshot: z.string().max(1_000_000).optional()
       })
       .optional(),
     response: z.object({
@@ -88,5 +110,13 @@ export const appContract = {
       text: z.string().optional(),
       outcome: z.enum(['sent', 'queued', 'unavailable']).optional()
     })
+  },
+  /**
+   * A picture of the window, taken just before the feedback dialog appears: at most 1280 px wide,
+   * JPEG, under about 600 KB. Null when the window can't be captured. Nothing is sent by this.
+   */
+  [IPC_CHANNELS.REPORT_CAPTURE]: {
+    request: z.void(),
+    response: z.object({ dataUrl: z.string().nullable() })
   }
 } as const
