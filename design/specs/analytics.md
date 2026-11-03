@@ -23,7 +23,7 @@ Set once per launch in main and merged into every event and exception:
 | `chip` | `M1`, `M2 Pro`, `M3 Max`, ... (the CPU model without "Apple") |
 | `ram_gb` | installed memory in whole GB |
 | `active_model` | the active model id, `apple`, or `none` |
-| `library_size_bucket` | `0`, `1-9`, `10-49`, `50-199`, `200-999`, `1000+`; refreshed when counts change |
+| `library_size_bucket` | `0`, `1-9`, `10-49`, `50-199`, `200-999`, `1000+`, or `unavailable` when no library is open; cached about 30 s |
 | `launch_id` | a random id per launch, so one session's events can be read together |
 | `channel` | `beta` (release builds; dev never sends) |
 | `onboarded` | whether onboarding is done |
@@ -45,9 +45,9 @@ Set once per launch in main and merged into every event and exception:
 | `model_download_failed` | main | `model_id`, `size_mb`, `duration_s`, `reason` | a download fails (not a cancel) |
 | `import_started` | main | `paths`, `via` (`drop`, `add_files`, `add_folder`) | a drop or pick starts a haul |
 | `import_completed` | main | `files`, `skipped`, `duration_ms`, `zips`, and one count per skip reason that occurred (`skipped_duplicate`, `skipped_not_psd`, `skipped_needs_unzip`, `skipped_no_psd`, `skipped_unreadable`, ...) | a haul reaches done, once |
-| `sort_opened` | window | `mockups_bucket`, `suggested_piles`, `from` (`strip`, `to_sort`, `copy_done`, `menu`) | Sort opens |
+| `sort_opened` | window | `mockups_bucket`, `suggested_piles`, `from` (`strip`, `to_sort`; those are the only ways in today) | Sort opens |
 | `sort_finished_later` | window | `piles` | Finish later on Sort |
-| `group_confirmed` | main | `groups`, `singletons`, `suggested_kept` (suggested piles confirmed unchanged), `suggested_changed`, `made_by_hand`, `partial` (Sort N) | Sort's board is confirmed |
+| `group_confirmed` | main | `groups`, `singletons`, `suggested_kept` (suggested piles confirmed unchanged), `suggested_changed` (changed, merged or taken apart; Sort can't tell those apart), `made_by_hand`, `partial` (Sort N) | Sort's board is confirmed |
 | `look_over_opened` | window | `units_bucket`, `from` (`to_stash`, `after_sort`, `card`, `strip`) | Look it over opens |
 | `look_over_finished_later` | window | `stashed`, `left` | Finish later in Look it over |
 | `ai_item_approved` | main | `count`, `had_model`, `kind` (`mockup`, `pile`), `edited` (how many of the stashed mockups had AI words changed) | Stash on a mockup or a pile |
@@ -59,7 +59,7 @@ Set once per launch in main and merged into every event and exception:
 | `search_performed` | main | `hasQuery`, `tagFilter`, `results_bucket`, `had_results`, `meaning_hit` | a search with text |
 | `library_filtered` | window | `tags`, `categories`, `starred_only` | the tag filter or Starred changes the shown set without a query |
 | `details_opened` | window | `from` (`card`, `keyboard`, `menu`), `search_active`, `result_position_bucket` (`1`, `2-3`, `4-10`, `11+`, when a search is active) | the details sidebar opens on a mockup |
-| `photoshop_opened` | main | `from` (`card`, `details`, `menu`, `keyboard`, `look_over`), `ok`, `reason` (when not ok), `search_active`, `result_position_bucket` | Open in Photoshop, with its outcome |
+| `photoshop_opened` | main | `from` (`card`, `details`, `menu`; nothing else opens Photoshop today), `ok`, `reason` (when not ok), `search_active`, `result_position_bucket` | Open in Photoshop, with its outcome |
 | `mockup_starred` | main | `on`, `from` (`card`, `details`, `menu`) | the star is toggled |
 | `library_pile_changed` | main | `action` (`created`, `added`, `removed`, `disbanded`) | a pile changes in the Library |
 | `cover_replaced` | main | `source` (`file`, `drop`, `psd_preview`) | a cover is replaced or reset |
@@ -67,13 +67,13 @@ Set once per launch in main and merged into every event and exception:
 | `mockups_trashed` | main | `count_bucket`, `from` (`library`, `to_sort`, `to_stash`, `details`) | Move to Trash or Toss |
 | `mockups_restored` | main | `count_bucket` | Restore |
 | `trash_emptied` | main | `count_bucket`, `kind` (`empty`, `delete_selected`) | delete for good |
-| `undo_used` | main | `kind` (the undo entry's kind), `via` (`toast`, `menu`, `keyboard`) | an undo runs |
-| `setting_changed` | main | `setting` (`meaning_search`, `ai_enabled`, `stash_folder_moved`), `value` | one of those settings changes |
+| `undo_used` | main | `kind` (the entry's label without numbers, e.g. `move_to_trash`), `via` (`toast`, `menu`; ⌘Z arrives as the menu command) | an undo runs |
+| `setting_changed` | main | `setting` (`meaning_search`, `ai_enabled`, `stash_folder_moved`), `value` | one of those changes. There's no stored switch for the first two: `ai_enabled` is the active model going from none to one or back, and `meaning_search` is its model finishing a download (true) or being deleted (false) |
 | `update_notice_shown` | main | `version` | a new version is announced |
-| `update_download_clicked` | window | `version` | Download in the update notice or About |
+| `update_download_clicked` | main | `version` | Download in the update notice or About |
 | `app_crashed` | main | `process_type`, `version` | next launch after a crash dump appeared |
 | `problem_reported` | main | `message`, `details`, `kind` (`problem`, `idea`, `other`), `has_screenshot`, `screenshot` (JPEG data URL, when attached), `related_exception_ids`, `from` (`menu`, `settings`, `error`) | Send in Send feedback; sent even with usage data off |
-| `$exception` | main | PostHog's `$exception_list` (via `captureException`), `source` (`main`, `window`, `ipc:<channel>`), `handled` | an error nobody caught, a window error, or an IPC handler that threw |
+| `$exception` | main | PostHog's `$exception_list` (via `captureException`), `source` (`main`, `window`, `ipc:<channel>`), `handled` (true for render errors the crash screen caught and for IPC failures) | an error nobody caught, a window error, an IPC handler that threw or a reply that failed its contract (with a fixed message, so the reply's contents can't leak) |
 
 **Errors and failures:** a bug (something threw that nobody expected) is an `$exception` through `captureException`, with paths scrubbed in `before_send`. An expected failure the screen explains ("Photoshop didn't open", a download that failed, a suggestion the model couldn't write) is the `ok: false` and `reason` on that flow's own event, which keeps Error Tracking to real bugs.
 
@@ -97,6 +97,7 @@ Help › Send Feedback…, Settings › About › Send feedback, and "Report thi
 
 - **What the person chooses:** a type (Problem, Idea, Other), their message, and an optional screenshot of the window, off by default and previewed.
 - **What they see before Send:** the exact text that goes with it: version, system, library counts, the crash line and the last 200 log lines, all path-scrubbed, expandable.
+- **"Report this" appears** on `ErrorState`, error `Banner`s and error toasts with no action of their own, wherever the app shell is up (so not on the crash or boot screens). Toasts that aren't failures opt out with `report: false`: things the person fixes themselves, and expected refusals.
 - **Opened from an error:** the error's title and screen are filled in, and the report carries the ids of that launch's recent exceptions (`related_exception_ids`), so a report and its error can be found together.
 - **Limits:** message 4,000 characters, details 40,000, screenshot about 600 KB.
 - **Offline or refused:** offline, the report is kept (up to 5) and sent next launch. If PostHog refuses it or no key is built in, the dialog offers Copy report.
