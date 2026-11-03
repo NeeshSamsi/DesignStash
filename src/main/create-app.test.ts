@@ -5,6 +5,7 @@ import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from 'vitest'
 import type { BrowserWindow, BrowserWindowConstructorOptions } from 'electron'
 import { IPC_CHANNELS } from '@shared/ipc'
+import { TELEMETRY_EVENTS } from '@shared/telemetry'
 import { getBootStatus, setBootStatus } from './boot-status'
 import {
   CRASH_DIALOG,
@@ -61,7 +62,12 @@ let app: FakeApp
 let windows: FakeWindow[]
 let processHandlers: Map<string, (arg: unknown) => void>
 let calls: string[]
-let telemetry: { captureError: Mock<(err: unknown) => void>; shutdown: Mock<() => Promise<void>> }
+let telemetry: {
+  track: Mock<(event: string, props?: Record<string, unknown>) => void>
+  captureError: Mock<(err: unknown, context?: Record<string, unknown>) => void>
+  /** The whole of telemetry flushing at quit, swapped-out clients included. */
+  flushAll: Mock<() => Promise<void>>
+}
 let steps: { [K in keyof LaunchSteps]: ReturnType<typeof vi.fn> }
 let deps: AppDeps
 
@@ -85,9 +91,26 @@ beforeEach(() => {
   windows = []
   calls = []
   processHandlers = new Map()
-  telemetry = { captureError: vi.fn<(err: unknown) => void>(), shutdown: vi.fn(async () => {}) }
+  telemetry = {
+    track: vi.fn((event: string) => {
+      calls.push(event)
+    }),
+    captureError: vi.fn(),
+    flushAll: vi.fn(async () => {
+      calls.push('flush')
+    })
+  }
   const services: LaunchServices = {
-    telemetry: { get: () => ({ track: vi.fn(), ...telemetry }), rebuild: vi.fn() },
+    telemetry: {
+      get: () => ({
+        track: telemetry.track,
+        captureError: telemetry.captureError,
+        recentExceptionIds: () => [],
+        shutdown: async () => {}
+      }),
+      rebuild: vi.fn(),
+      shutdown: telemetry.flushAll
+    },
     reporter: { send: vi.fn() },
     crashLine: () => 'none in the last 7 days'
   }
@@ -221,7 +244,14 @@ describe('launch', () => {
     await launch()
     const err = new Error('late')
     processHandlers.get('uncaughtException')!(err)
-    expect(telemetry.captureError).toHaveBeenCalledWith(err)
+    expect(telemetry.captureError).toHaveBeenCalledWith(err, { source: 'main', handled: false })
+  })
+
+  it('a rejection nobody caught is logged and reported', async () => {
+    await launch()
+    const reason = new Error('late')
+    processHandlers.get('unhandledRejection')!(reason)
+    expect(telemetry.captureError).toHaveBeenCalledWith(reason, { source: 'main', handled: false })
   })
 })
 
@@ -384,7 +414,43 @@ describe('quitting', () => {
     expect(steps.closeLibrary).toHaveBeenCalled()
     expect(event.preventDefault).toHaveBeenCalled()
     await settle()
-    expect(telemetry.shutdown).toHaveBeenCalled()
+    expect(telemetry.flushAll).toHaveBeenCalled()
     expect(app.exit).toHaveBeenCalledWith(0)
+  })
+
+  it('sends app_closed with the session length, before the library closes and the flush', async () => {
+    const now = vi.spyOn(Date, 'now').mockReturnValue(1_000)
+    await launch()
+    calls.length = 0
+    now.mockReturnValue(61_000)
+
+    app.emit('will-quit', { preventDefault: vi.fn() })
+    await settle()
+
+    expect(telemetry.track).toHaveBeenCalledExactlyOnceWith(TELEMETRY_EVENTS.APP_CLOSED, {
+      session_ms: 60_000
+    })
+    expect(calls).toEqual([TELEMETRY_EVENTS.APP_CLOSED, 'closeLibrary', 'flush'])
+  })
+
+  it('a second will-quit does not send app_closed again', async () => {
+    await launch()
+    app.emit('will-quit', { preventDefault: vi.fn() })
+    app.emit('will-quit', { preventDefault: vi.fn() })
+    await settle()
+    expect(telemetry.track).toHaveBeenCalledOnce()
+    expect(telemetry.flushAll).toHaveBeenCalledOnce()
+  })
+
+  it('quits without a flush when the services never started', async () => {
+    steps.startServices.mockImplementation(() => {
+      throw new Error('crash state unreadable')
+    })
+    await launch()
+    const event = { preventDefault: vi.fn() }
+    app.emit('will-quit', event)
+    expect(steps.closeLibrary).toHaveBeenCalled()
+    expect(event.preventDefault).not.toHaveBeenCalled()
+    expect(telemetry.track).not.toHaveBeenCalled()
   })
 })

@@ -1,8 +1,9 @@
 import { app, net, protocol, session, shell } from 'electron'
+import { cpus, totalmem } from 'node:os'
 import { join } from 'node:path'
-import { createHandlerContext, type TelemetryRef } from './ipc/context'
+import { createHandlerContext } from './ipc/context'
 import { registerAllHandlers, registerPreAppHandlers } from './ipc'
-import { registerIpcHandler } from './ipc/register'
+import { registerIpcHandler, setIpcErrorReporter } from './ipc/register'
 import { initDb, getDb, getSqlite, closeDb } from './db/connection'
 import { runMigrations } from './db/migrate'
 import { bootstrapLibrary, seedTaxonomy } from './db/bootstrap'
@@ -17,11 +18,11 @@ import { createIntegrityService, createStashCheck } from './ipc/integrity'
 import { applyPendingStash } from './library/stash-folder-service'
 import { PileTitles } from './library/pile-titles'
 import { watchCoverChanges } from './library/cover-watch'
-import { createTelemetry, scrubText, type Telemetry } from './telemetry'
+import { ipcErrorReporter, scrubText, startLaunchTelemetry } from './telemetry'
 import { telemetryBuildConfig } from './telemetry/build-config'
 import { noteProcessGone, recentCrashLine, takeNewCrashes } from './telemetry/crash'
 import { ProblemReporter } from './telemetry/problem-reporter'
-import { TELEMETRY_EVENTS, sizeBucket } from '@shared/telemetry'
+import { TELEMETRY_EVENTS } from '@shared/telemetry'
 import { IPC_CHANNELS } from '@shared/ipc'
 import { installAppMenu, type MenuDeps, type UndoMenuItems } from './menu'
 import type { LaunchSteps } from './create-app'
@@ -99,29 +100,27 @@ export function launchSteps(opts: { devUrl: string | undefined }): LaunchSteps {
       }
 
       // Telemetry: NO-OP in dev/test and when consent is off or no key was baked into the build.
-      // On by default for a new install; onboarding shows the switch. Nothing is sent until
-      // onboarding is complete (spec §13.3a).
+      // On by default for a new install, from its first launch; onboarding shows the switch
+      // (design/specs/analytics.md).
       const isTest = process.env.NODE_ENV === 'test'
       const isProd = app.isPackaged
       const { apiKey, host } = telemetryBuildConfig() // baked in at build time, absent in dev/CI -> Noop
-      const buildTelemetry = (): Telemetry =>
-        createTelemetry({
-          enabled: settings.get().telemetryEnabled && settings.get().onboarded,
-          isProd,
-          isTest,
-          installId: settings.get().telemetryInstallId,
-          apiKey,
-          host
-        })
-      let telemetry = buildTelemetry()
-      const telemetryRef: TelemetryRef = {
-        get: () => telemetry,
-        rebuild: () => {
-          const prev = telemetry
-          telemetry = buildTelemetry()
-          void prev.shutdown()
-        }
-      }
+      const library = libraryOpen ? new Repository(getDb()).library : null
+      const telemetry = startLaunchTelemetry({
+        settings,
+        isProd,
+        isTest,
+        apiKey,
+        host,
+        system: {
+          appVersion: app.getVersion(),
+          osVersion: process.getSystemVersion(),
+          cpuModel: cpus()[0]?.model ?? '',
+          totalMemoryBytes: totalmem()
+        },
+        librarySize: () => library?.getLibraryStats().total ?? null
+      })
+      setIpcErrorReporter(ipcErrorReporter(telemetry))
 
       // Problem reports go out whether or not usage data is on: the person presses Send after
       // seeing exactly what is sent. Same build-time key, same production-only rule.
@@ -150,20 +149,13 @@ export function launchSteps(opts: { devUrl: string | undefined }): LaunchSteps {
         stateFile: crashState
       })) {
         logger.error(`A crash from the last run was found (${crash.type})`)
-        telemetry.track(TELEMETRY_EVENTS.APP_CRASHED, {
+        telemetry.get().track(TELEMETRY_EVENTS.APP_CRASHED, {
           process_type: crash.type,
           version: app.getVersion()
         })
       }
 
-      telemetry.track(TELEMETRY_EVENTS.APP_OPENED, {
-        version: app.getVersion(),
-        library_size_bucket: libraryOpen
-          ? sizeBucket(new Repository(getDb()).library.getLibraryStats().total)
-          : 'unavailable'
-      })
-
-      return { telemetry: telemetryRef, reporter, crashLine: () => recentCrashLine(crashState) }
+      return { telemetry, reporter, crashLine: () => recentCrashLine(crashState) }
     },
 
     registerPreAppHandlers(settings, services, libraryOpen) {

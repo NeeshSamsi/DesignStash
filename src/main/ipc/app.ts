@@ -5,10 +5,13 @@ import { logger } from '../logger'
 import type { Telemetry } from '../telemetry'
 import { registerIpcHandler } from './register'
 
-/** Restart so a new stash folder takes effect. The reply goes out first. */
+/**
+ * Restart so a new stash folder takes effect. The reply goes out first. It quits the normal way, so
+ * what telemetry holds is sent and the database closes; the new copy starts once this one exits.
+ */
 function defaultRelaunch(): void {
   app.relaunch()
-  app.exit(0)
+  app.quit()
 }
 
 /** Reload the window: the crash screen's Reload. */
@@ -62,8 +65,9 @@ function rendererError(report: RendererErrorReport): Error {
 
 /**
  * Errors from the window reach the log file, and so a problem report, and with consent go out as
- * an exception. `telemetry` is null when launch failed before telemetry started; the log still
- * gets them. The log file and captureError each scrub paths.
+ * an exception. A render error was caught by the crash screen, so it counts as handled. `telemetry`
+ * is null when launch failed before telemetry started; the log still gets them. The log file and
+ * telemetry's before_send each scrub paths.
  */
 export function registerRendererErrorHandler(
   telemetry: { get(): Pick<Telemetry, 'captureError'> } | null
@@ -71,6 +75,6 @@ export function registerRendererErrorHandler(
   registerIpcHandler(IPC_CHANNELS.APP_RENDERER_ERROR, (report) => {
     const error = rendererError(report)
     logger.error(`[renderer] ${RENDERER_ERROR_WORDS[report.source]}:`, error)
-    telemetry?.get().captureError(error, { source: `renderer-${report.source}` })
+    telemetry?.get().captureError(error, { source: 'window', handled: report.source === 'render' })
   })
 }
