@@ -27,12 +27,14 @@ let sqlite: Database.Database
 let repo: Repository
 let root: string
 let push: ReturnType<typeof vi.fn>
+const track = vi.fn()
 
 const call = async <T = unknown>(channel: string, args?: unknown): Promise<IpcResult<T>> =>
   (await handlers.get(channel)!(null, args)) as IpcResult<T>
 
 beforeEach(() => {
   handlers.clear()
+  track.mockClear()
   root = mkdtempSync(join(tmpdir(), 'ds-trash-'))
   const test = createTestDb()
   ;({ sqlite, repo } = test)
@@ -42,6 +44,7 @@ beforeEach(() => {
     repo,
     push,
     ai: { activeProvider: async () => null },
+    telemetry: { get: () => ({ track }) },
     settings: { getLibraryRoot: () => root },
     library: new LibraryService(repo, root),
     ...undoForTests(repo, test.db)
@@ -161,5 +164,45 @@ describe('trash channels', () => {
       IPC_CHANNELS.INBOX_COUNTS_CHANGED,
       expect.objectContaining({ trash: 1 })
     )
+  })
+})
+
+describe('trash telemetry', () => {
+  it('mockups_trashed counts as a range and says where it came from', async () => {
+    const a = make('a')
+    const b = make('b')
+    await call(IPC_CHANNELS.MOCKUP_TRASH, { ids: [a.id, b.id], from: 'to_sort' })
+    expect(track).toHaveBeenCalledWith('mockups_trashed', { count_bucket: '1-9', from: 'to_sort' })
+  })
+
+  it('mockups_restored counts what came back, from either restore', async () => {
+    const a = make('a')
+    const b = make('b')
+    repo.trash.moveManyToTrash([a.id, b.id])
+    await call(IPC_CHANNELS.TRASH_RESTORE, { ids: [a.id] })
+    expect(track).toHaveBeenLastCalledWith('mockups_restored', { count_bucket: '1-9' })
+    await call(IPC_CHANNELS.TRASH_RESTORE_ALL)
+    expect(track).toHaveBeenLastCalledWith('mockups_restored', { count_bucket: '1-9' })
+  })
+
+  it('mockups_restored says nothing when nothing came back', async () => {
+    const a = make('a')
+    repo.trash.moveManyToTrash([a.id])
+    rmSync(a.libraryPath)
+    await call(IPC_CHANNELS.TRASH_RESTORE, { ids: [a.id] })
+    expect(track).not.toHaveBeenCalled()
+  })
+
+  it('trash_emptied tells Empty Trash from Delete for good', async () => {
+    const a = make('a')
+    const b = make('b')
+    repo.trash.moveManyToTrash([a.id, b.id])
+    await call(IPC_CHANNELS.TRASH_DELETE_ENTRY, { ids: [a.id] })
+    expect(track).toHaveBeenLastCalledWith('trash_emptied', {
+      count_bucket: '1-9',
+      kind: 'delete_selected'
+    })
+    await call(IPC_CHANNELS.TRASH_EMPTY)
+    expect(track).toHaveBeenLastCalledWith('trash_emptied', { count_bucket: '1-9', kind: 'empty' })
   })
 })

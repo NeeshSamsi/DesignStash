@@ -24,6 +24,7 @@ import { registerTagHandlers } from './tags'
 
 let sqlite: Database.Database
 let repo: Repository
+const track = vi.fn()
 
 const call = async <T = unknown>(channel: string, args?: unknown): Promise<IpcResult<T>> =>
   (await handlers.get(channel)!(null, args)) as IpcResult<T>
@@ -36,12 +37,17 @@ const categoryCount = () => repo.tags.getAllCategories().length
 
 beforeEach(() => {
   handlers.clear()
+  track.mockClear()
   const test = createTestDb()
   ;({ sqlite, repo } = test)
   ensureSearchIndex(test.db)
   seedTaxonomy(test.db)
   vi.spyOn(console, 'error').mockImplementation(() => {})
-  registerTagHandlers({ repo, ...undoForTests(repo, test.db) } as unknown as HandlerContext)
+  registerTagHandlers({
+    repo,
+    telemetry: { get: () => ({ track }) },
+    ...undoForTests(repo, test.db)
+  } as unknown as HandlerContext)
 })
 
 afterEach(() => {
@@ -310,5 +316,16 @@ describe('tag:delete and category:delete', () => {
       success: true,
       data: { deleted: true, movedTags: expect.any(Number), undoEntryId: expect.any(Number) }
     })
+  })
+})
+
+describe('tag_created telemetry', () => {
+  it('fires for a tag that is new, with where it was made, and not for one that already was', async () => {
+    const cat = category('Style').id
+    await call(IPC_CHANNELS.TAG_CREATE, { label: 'Zebra stripe', categoryId: cat, from: 'look_over' })
+    expect(track).toHaveBeenCalledWith('tag_created', { from: 'look_over' })
+    track.mockClear()
+    await call(IPC_CHANNELS.TAG_CREATE, { label: 'zebra STRIPE', categoryId: cat, from: 'details' })
+    expect(track).not.toHaveBeenCalled()
   })
 })

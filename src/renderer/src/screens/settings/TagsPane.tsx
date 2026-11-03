@@ -61,7 +61,7 @@ export function TagsPane() {
   }
 
   const addTag = async (categoryId: number, label: string) => {
-    await run('Couldn’t add that tag', () => ipc(IPC_CHANNELS.TAG_CREATE, { label, categoryId }))
+    await run('Couldn’t add that tag', () => ipc(IPC_CHANNELS.TAG_CREATE, { label, categoryId, from: 'settings' }))
     await load()
   }
   const moveTag = async (tagId: number, categoryId: number) => {

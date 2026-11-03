@@ -110,7 +110,7 @@ export function PilePage({ pile }: { pile: OpenPile }) {
     const [first] = targets
     if (!first) return
     const ids = targets.map((item) => item.id)
-    const res = await window.api.invoke(IPC_CHANNELS.MOCKUP_TRASH, { ids }).catch(() => null)
+    const res = await window.api.invoke(IPC_CHANNELS.MOCKUP_TRASH, { ids, from: 'library' }).catch(() => null)
     if (!res?.success || !res.data.ok) {
       toast({ variant: 'error', message: 'Couldn’t move that to Trash. Try again.' })
       return

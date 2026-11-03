@@ -29,7 +29,8 @@ export function useTagVocabulary() {
       }
       const created = await window.api.invoke(IPC_CHANNELS.TAG_CREATE, {
         label: request.label,
-        categoryId
+        categoryId,
+        from: 'look_over'
       })
       if (!created.success) throw new Error('tag')
       const { addTag, load } = useTagTreeStore.getState()

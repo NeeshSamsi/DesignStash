@@ -401,7 +401,8 @@ export function useDetailsData(id: number) {
       }
       const created = await window.api.invoke(IPC_CHANNELS.TAG_CREATE, {
         label: request.label,
-        categoryId
+        categoryId,
+        from: 'details'
       })
       if (!created.success) throw new Error('tag')
       const tag = {

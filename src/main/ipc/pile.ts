@@ -10,6 +10,9 @@ import type { HandlerContext } from './context'
 import { countsChanged, inferenceQueueFor } from './library-effects'
 import { registerIpcHandler } from './register'
 
+/** The four ways a pile in the Library changes that telemetry tells apart. */
+type PileAction = 'created' | 'added' | 'removed' | 'disbanded'
+
 export function registerPileHandlers(ctx: HandlerContext): void {
   const { repo, ai, telemetry } = ctx
   // Telemetry: how many mockups were approved into My Stash, whether a model was on, whether it was a
@@ -45,27 +48,40 @@ export function registerPileHandlers(ctx: HandlerContext): void {
   const recorded = async <T extends object>(
     label: string,
     ids: number[],
-    run: () => T | Promise<T>
+    run: () => T | Promise<T>,
+    action?: PileAction
   ) => {
     const { result, record } = await ctx.dataOps.track(
       label,
       { mockupIds: pilesOf(ctx.dataOps.scopes, ids) },
       run
     )
+    if (action) telemetry.get().track(TELEMETRY_EVENTS.LIBRARY_PILE_CHANGED, { action })
     return { ...result, ...undoEntry(ctx.undo.record(record)) }
   }
 
   registerIpcHandler(IPC_CHANNELS.PILE_CREATE, (args) =>
-    recorded('New pile', args.memberIds, () => joined(piles.create(args.memberIds, args.topId)))
+    recorded(
+      'New pile',
+      args.memberIds,
+      () => joined(piles.create(args.memberIds, args.topId)),
+      'created'
+    )
   )
   registerIpcHandler(IPC_CHANNELS.PILE_ADD, (args) =>
-    recorded('Add to pile', [args.pileId, ...args.memberIds], () =>
-      joined(piles.add(args.pileId, args.memberIds))
+    recorded(
+      'Add to pile',
+      [args.pileId, ...args.memberIds],
+      () => joined(piles.add(args.pileId, args.memberIds)),
+      'added'
     )
   )
   registerIpcHandler(IPC_CHANNELS.PILE_MERGE, (args) =>
-    recorded('Merge piles', [...args.sourceIds, args.targetId], () =>
-      joined(piles.merge(args.sourceIds, args.targetId))
+    recorded(
+      'Merge piles',
+      [...args.sourceIds, args.targetId],
+      () => joined(piles.merge(args.sourceIds, args.targetId)),
+      'added'
     )
   )
   registerIpcHandler(IPC_CHANNELS.PILE_SET_TOP, (args) =>
@@ -84,11 +100,15 @@ export function registerPileHandlers(ctx: HandlerContext): void {
         return { freedIds: args.pileIds.flatMap((id) => piles.disband(id).freedIds) }
       }
     )
+    telemetry.get().track(TELEMETRY_EVENTS.LIBRARY_PILE_CHANGED, { action: 'disbanded' })
     return { ...result, ...undoEntry(ctx.undo.record(record)) }
   })
   registerIpcHandler(IPC_CHANNELS.PILE_REMOVE, (args) =>
-    recorded('Remove from pile', [args.pileId], () =>
-      piles.removeFromPile(args.pileId, args.mockupId)
+    recorded(
+      'Remove from pile',
+      [args.pileId],
+      () => piles.removeFromPile(args.pileId, args.mockupId),
+      'removed'
     )
   )
   registerIpcHandler(IPC_CHANNELS.PILE_MEMBERS, (args) => ({

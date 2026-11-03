@@ -707,7 +707,8 @@ describe('Settings · Tags', () => {
     await waitFor(() =>
       expect(invoke).toHaveBeenCalledWith(IPC_CHANNELS.TAG_CREATE, {
         label: 'Beige',
-        categoryId: 1
+        categoryId: 1,
+        from: 'settings'
       })
     )
     fireEvent.click(screen.getByText('new category'))

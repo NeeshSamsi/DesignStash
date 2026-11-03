@@ -14,7 +14,11 @@ export const inboxContract = {
     response: InboxCountsSchema
   },
   [IPC_CHANNELS.INBOX_TOSS]: {
-    request: z.object({ ids: z.array(z.number()).min(1) }),
+    request: z.object({
+      ids: z.array(z.number()).min(1),
+      /** Which inbox the toss was pressed in, for telemetry. */
+      from: z.enum(['to_sort', 'to_stash']).optional()
+    }),
     response: withUndoEntry(
       z.object({
         /** Everything removed: the ids asked for, plus the members of any pile among them. */

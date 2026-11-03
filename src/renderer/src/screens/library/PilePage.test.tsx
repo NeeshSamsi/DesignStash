@@ -254,7 +254,7 @@ describe('PilePage', () => {
     await ready()
     fireEvent.contextMenu(cards()[2]!)
     fireEvent.click(await screen.findByRole('menuitem', { name: /Move to Trash/ }))
-    await waitFor(() => expect(api.calls(IPC_CHANNELS.MOCKUP_TRASH)).toEqual([{ ids: [3] }]))
+    await waitFor(() => expect(api.calls(IPC_CHANNELS.MOCKUP_TRASH)).toEqual([{ ids: [3], from: 'library' }]))
     expect(api.calls(IPC_CHANNELS.PILE_REMOVE)).toEqual([])
     await waitFor(() =>
       expect(toasts.undoToast).toHaveBeenCalledWith('Moved to Trash', 9, 'V3')

@@ -74,7 +74,10 @@ export default function InboxPage({
    * keeps them, marked with the inbox they came from, until it's emptied.
    */
   const toss = async (list: InboxItem[]) => {
-    const res = await window.api.invoke(IPC_CHANNELS.INBOX_TOSS, { ids: list.map((i) => i.id) })
+    const res = await window.api.invoke(IPC_CHANNELS.INBOX_TOSS, {
+      ids: list.map((i) => i.id),
+      from: stage
+    })
     if (!res.success) {
       toast({
         variant: 'error',
