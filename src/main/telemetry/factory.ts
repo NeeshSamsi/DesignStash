@@ -1,14 +1,15 @@
 import type { Telemetry } from './telemetry'
 import { NoopTelemetry } from './telemetry'
-import { PostHogTelemetry } from './posthog-telemetry'
+import { PostHogTelemetry, type PostHogTelemetryOptions } from './posthog-telemetry'
 
-export interface CreateTelemetryOptions {
+export interface CreateTelemetryOptions extends Pick<
+  PostHogTelemetryOptions,
+  'host' | 'installId' | 'client' | 'commonProps' | 'privacyStepDone' | 'recentExceptions'
+> {
   enabled: boolean
   isProd: boolean
   isTest: boolean
-  installId: string
   apiKey?: string | undefined
-  host?: string | undefined
 }
 
 /**
@@ -21,9 +22,9 @@ export interface CreateTelemetryOptions {
  * Only then is the real PostHogTelemetry returned.
  */
 export function createTelemetry(opts: CreateTelemetryOptions): Telemetry {
-  const { enabled, isProd, isTest, installId, apiKey, host } = opts
+  const { enabled, isProd, isTest, apiKey, ...rest } = opts
   if (!enabled || !isProd || isTest || !apiKey) {
     return new NoopTelemetry()
   }
-  return new PostHogTelemetry({ apiKey, host, installId })
+  return new PostHogTelemetry({ apiKey, ...rest })
 }

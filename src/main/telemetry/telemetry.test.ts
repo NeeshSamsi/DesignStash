@@ -14,6 +14,12 @@ describe('NoopTelemetry', () => {
     expect(() => t.captureError('weird')).not.toThrow()
   })
 
+  it('has no recent exceptions', () => {
+    const t: Telemetry = new NoopTelemetry()
+    t.captureError(new Error('boom'))
+    expect(t.recentExceptionIds()).toEqual([])
+  })
+
   it('shutdown resolves', async () => {
     const t: Telemetry = new NoopTelemetry()
     await expect(t.shutdown()).resolves.toBeUndefined()
