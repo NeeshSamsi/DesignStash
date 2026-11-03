@@ -492,7 +492,12 @@ describe('ai_item_approved telemetry', () => {
       }
       const [top, side, alone] = [mk('top'), mk('side'), mk('alone')]
       r.piles.createPile([top.id, side.id], top.id)
-      r.drafts.ensureDraft(top.id, { title: 't', description: '', tagIds: [], keptFields: ['title'] })
+      r.drafts.ensureDraft(top.id, {
+        title: 't',
+        description: '',
+        tagIds: [],
+        keptFields: ['title']
+      })
       r.drafts.ensureDraft(side.id, { title: 's', description: '', tagIds: [] })
 
       await call(IPC_CHANNELS.PILE_STASH, { pileId: top.id })

@@ -126,10 +126,12 @@ describe('an Undo toast for an entry in the app’s history (undo.md)', () => {
     mount()
     expect(screen.getByText('3 mockups')).toBeTruthy()
     fireEvent.click(undo())
-    await waitFor(() => expect(invoke).toHaveBeenCalledWith(IPC_CHANNELS.UNDO_ENTRY, {
+    await waitFor(() =>
+      expect(invoke).toHaveBeenCalledWith(IPC_CHANNELS.UNDO_ENTRY, {
         id: 7,
         via: 'toast'
-      }))
+      })
+    )
     await waitFor(() => expect(ran).toHaveBeenCalledTimes(1))
     expect(sonner.dismiss).toHaveBeenCalledWith('toast-1')
     unmount()

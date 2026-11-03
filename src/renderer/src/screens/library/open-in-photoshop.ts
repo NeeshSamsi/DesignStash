@@ -12,7 +12,11 @@ export async function openInPhotoshop(
   from: PhotoshopFrom
 ): Promise<void> {
   const res = await window.api
-    .invoke(IPC_CHANNELS.MOCKUP_OPEN_EXTERNAL, { mockupId: item.id, from, ...searchContext(item.id) })
+    .invoke(IPC_CHANNELS.MOCKUP_OPEN_EXTERNAL, {
+      mockupId: item.id,
+      from,
+      ...searchContext(item.id)
+    })
     .catch(() => null)
   if (res?.success && res.data.opened) return
   toast({

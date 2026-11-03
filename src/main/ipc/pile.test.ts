@@ -363,7 +363,12 @@ describe('pile titles: rename and set-variation (design/specs/pile-titles.md)', 
 
 describe('library_pile_changed telemetry', () => {
   it('names each change to a pile in the Library', async () => {
-    const [a, b, c, d] = [make('a'), make('b'), make('c'), make('d')] as [number, number, number, number]
+    const [a, b, c, d] = [make('a'), make('b'), make('c'), make('d')] as [
+      number,
+      number,
+      number,
+      number
+    ]
     await call(IPC_CHANNELS.PILE_CREATE, { memberIds: [a, b], topId: a })
     expect(track).toHaveBeenLastCalledWith('library_pile_changed', { action: 'created' })
     await call(IPC_CHANNELS.PILE_ADD, { pileId: a, memberIds: [c] })

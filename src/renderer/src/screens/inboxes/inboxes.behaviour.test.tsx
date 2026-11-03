@@ -216,7 +216,9 @@ describe('To stash', () => {
     render(<InboxPage stage="to_stash" />)
     await screen.findByText('Clay pile')
     fireEvent.click(screen.getByRole('button', { name: 'Toss these' }))
-    await waitFor(() => expect(sent(IPC_CHANNELS.INBOX_TOSS)).toEqual([{ ids: [1, 2], from: 'to_stash' }]))
+    await waitFor(() =>
+      expect(sent(IPC_CHANNELS.INBOX_TOSS)).toEqual([{ ids: [1, 2], from: 'to_stash' }])
+    )
     expect(screen.queryByRole('alertdialog')).toBeNull()
     await waitFor(() =>
       expect(toasts.undoToast).toHaveBeenCalledWith('Tossed 2 mockups', 8, 'They’re in Trash')
@@ -251,7 +253,9 @@ describe('Add card', () => {
     render(<InboxPage stage="to_sort" />)
     await screen.findByText('file-1.psd')
     fireEvent.click(screen.getByRole('button', { name: 'Toss this haul' }))
-    await waitFor(() => expect(sent(IPC_CHANNELS.INBOX_TOSS)).toEqual([{ ids: [1, 2], from: 'to_sort' }]))
+    await waitFor(() =>
+      expect(sent(IPC_CHANNELS.INBOX_TOSS)).toEqual([{ ids: [1, 2], from: 'to_sort' }])
+    )
     expect(screen.queryByRole('alertdialog')).toBeNull()
   })
 })

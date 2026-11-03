@@ -63,7 +63,13 @@ describe('library effects', () => {
     const { ctx, track } = makeCtx()
     mockupsArrived(ctx, [20])
     queue.deps!.onFinished({ modelId: 'qwen3-vl-4b', durationMs: 4100, ok: true, variant: false })
-    queue.deps!.onFinished({ modelId: null, durationMs: 90, ok: false, reason: 'bad_reply', variant: true })
+    queue.deps!.onFinished({
+      modelId: null,
+      durationMs: 90,
+      ok: false,
+      reason: 'bad_reply',
+      variant: true
+    })
     expect(track).toHaveBeenNthCalledWith(1, 'ai_suggestion_finished', {
       model_id: 'qwen3-vl-4b',
       duration_ms: 4100,

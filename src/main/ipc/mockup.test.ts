@@ -184,7 +184,11 @@ describe('photoshop_opened telemetry', () => {
   it('says why it failed, and sends no position without a search', async () => {
     const m = psd('b')
     openPath.mockResolvedValueOnce('no app')
-    await call(IPC_CHANNELS.MOCKUP_OPEN_EXTERNAL, { mockupId: m.id, from: 'menu', resultPosition: 40 })
+    await call(IPC_CHANNELS.MOCKUP_OPEN_EXTERNAL, {
+      mockupId: m.id,
+      from: 'menu',
+      resultPosition: 40
+    })
     expect(track).toHaveBeenCalledWith('photoshop_opened', {
       from: 'menu',
       ok: false,
@@ -216,7 +220,9 @@ describe('photoshop_opened telemetry', () => {
 
 describe('mockup_starred telemetry', () => {
   it('says whether the star went on and where it was pressed', async () => {
-    const m = repo.mockups.createMockup(approvedMockup({ title: 'S', libraryPath: join(dir, 's.psd') }))
+    const m = repo.mockups.createMockup(
+      approvedMockup({ title: 'S', libraryPath: join(dir, 's.psd') })
+    )
     await call(IPC_CHANNELS.MOCKUP_SET_FAVOURITE, { ids: [m.id], favourite: true, from: 'details' })
     await call(IPC_CHANNELS.MOCKUP_SET_FAVOURITE, { ids: [m.id], favourite: false })
     expect(track).toHaveBeenNthCalledWith(1, 'mockup_starred', { on: true, from: 'details' })
@@ -226,13 +232,25 @@ describe('mockup_starred telemetry', () => {
 
 describe('cover_replaced telemetry', () => {
   it('names the way a cover came in, and says nothing when main kept the old one', async () => {
-    const m = repo.mockups.createMockup(approvedMockup({ title: 'Phone', libraryPath: join(dir, 'a.psd') }))
-    await call(IPC_CHANNELS.MOCKUP_SET_COVER, { mockupId: m.id, filePath: await png('c.png', 900, 1600), via: 'drop' })
+    const m = repo.mockups.createMockup(
+      approvedMockup({ title: 'Phone', libraryPath: join(dir, 'a.psd') })
+    )
+    await call(IPC_CHANNELS.MOCKUP_SET_COVER, {
+      mockupId: m.id,
+      filePath: await png('c.png', 900, 1600),
+      via: 'drop'
+    })
     expect(track).toHaveBeenLastCalledWith('cover_replaced', { source: 'drop' })
-    await call(IPC_CHANNELS.MOCKUP_SET_COVER, { mockupId: m.id, filePath: await png('d.png', 900, 1600) })
+    await call(IPC_CHANNELS.MOCKUP_SET_COVER, {
+      mockupId: m.id,
+      filePath: await png('d.png', 900, 1600)
+    })
     expect(track).toHaveBeenLastCalledWith('cover_replaced', { source: 'file' })
     track.mockClear()
-    await call(IPC_CHANNELS.MOCKUP_SET_COVER, { mockupId: m.id, filePath: join(dir, 'missing.png') })
+    await call(IPC_CHANNELS.MOCKUP_SET_COVER, {
+      mockupId: m.id,
+      filePath: join(dir, 'missing.png')
+    })
     expect(track).not.toHaveBeenCalled()
   })
 })

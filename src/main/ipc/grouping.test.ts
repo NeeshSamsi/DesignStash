@@ -246,7 +246,15 @@ describe('grouping propose handler', () => {
 
 describe('group_confirmed telemetry', () => {
   it('counts piles kept as suggested, changed and made by hand', async () => {
-    const [a, b, c, d, e, f, g] = toSort(7) as [number, number, number, number, number, number, number]
+    const [a, b, c, d, e, f, g] = toSort(7) as [
+      number,
+      number,
+      number,
+      number,
+      number,
+      number,
+      number
+    ]
     await call(IPC_CHANNELS.GROUPING_CONFIRM, {
       batchId: TO_SORT_BOARD,
       groups: [

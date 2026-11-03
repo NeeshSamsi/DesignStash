@@ -259,7 +259,9 @@ describe('the widget', () => {
     render(<Harness />)
     api.push(IPC_CHANNELS.COPY_PROGRESS, progress({ state: 'cancelled', undoEntryId: 21 }))
     fireEvent.click(await screen.findByRole('button', { name: 'Undo all' }))
-    await waitFor(() => expect(api.sent(IPC_CHANNELS.UNDO_ENTRY)).toEqual([{ id: 21, via: 'toast' }]))
+    await waitFor(() =>
+      expect(api.sent(IPC_CHANNELS.UNDO_ENTRY)).toEqual([{ id: 21, via: 'toast' }])
+    )
     await waitFor(() =>
       expect(toasts.toast).toHaveBeenCalledWith({
         variant: 'success',

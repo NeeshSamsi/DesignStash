@@ -289,7 +289,10 @@ describe('Look it over · telemetry', () => {
     setup(queue([single(30), single(31), single(32)]))
     render(<LookOverFlow open from="to_stash" onClose={vi.fn()} />)
     await titleField()
-    expect(track).toHaveBeenCalledWith('look_over_opened', { units_bucket: '1-9', from: 'to_stash' })
+    expect(track).toHaveBeenCalledWith('look_over_opened', {
+      units_bucket: '1-9',
+      from: 'to_stash'
+    })
     expect(vi.mocked(track).mock.calls.filter(([e]) => e === 'look_over_opened')).toHaveLength(1)
   })
 
@@ -303,7 +306,9 @@ describe('Look it over · telemetry', () => {
       expect(((await titleField()) as HTMLInputElement).value).toBe('poster 31')
     )
     fireEvent.click(screen.getByRole('button', { name: 'Finish later' }))
-    fireEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Finish later' }))
+    fireEvent.click(
+      within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Finish later' })
+    )
     await waitFor(() => expect(onClose).toHaveBeenCalled())
     expect(track).toHaveBeenCalledWith('look_over_finished_later', { stashed: 1, left: 2 })
   })

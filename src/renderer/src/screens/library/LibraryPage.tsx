@@ -445,7 +445,9 @@ export default function LibraryPage({
                       : coverDisplay(item, selection.isSelected(key))
                 }
                 {...(target ? { dropHint: dropHint(drag.items, item) } : {})}
-                onToggleFavourite={(favourite) => void actions.setFavouriteFor([item], favourite, 'card')}
+                onToggleFavourite={(favourite) =>
+                  void actions.setFavouriteFor([item], favourite, 'card')
+                }
                 onMore={(event) => {
                   const box = event.currentTarget.getBoundingClientRect()
                   openMenuFor(item, { x: box.left, y: box.bottom })

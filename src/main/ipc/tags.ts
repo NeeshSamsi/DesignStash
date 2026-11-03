@@ -52,9 +52,7 @@ export function registerTagHandlers(ctx: HandlerContext): void {
     )
     // Telemetry: only a tag that did not exist before, and where it was made. Never its name.
     if (!existing) {
-      ctx.telemetry
-        .get()
-        .track(TELEMETRY_EVENTS.TAG_CREATED, args.from ? { from: args.from } : {})
+      ctx.telemetry.get().track(TELEMETRY_EVENTS.TAG_CREATED, args.from ? { from: args.from } : {})
     }
     return { tagId: tag.id, label: tag.label, categoryId: tag.categoryId }
   })

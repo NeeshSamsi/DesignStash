@@ -322,7 +322,11 @@ describe('tag:delete and category:delete', () => {
 describe('tag_created telemetry', () => {
   it('fires for a tag that is new, with where it was made, and not for one that already was', async () => {
     const cat = category('Style').id
-    await call(IPC_CHANNELS.TAG_CREATE, { label: 'Zebra stripe', categoryId: cat, from: 'look_over' })
+    await call(IPC_CHANNELS.TAG_CREATE, {
+      label: 'Zebra stripe',
+      categoryId: cat,
+      from: 'look_over'
+    })
     expect(track).toHaveBeenCalledWith('tag_created', { from: 'look_over' })
     track.mockClear()
     await call(IPC_CHANNELS.TAG_CREATE, { label: 'zebra STRIPE', categoryId: cat, from: 'details' })

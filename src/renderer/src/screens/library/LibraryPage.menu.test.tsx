@@ -195,7 +195,9 @@ describe('trash', () => {
     await ready()
     fireEvent.contextMenu(cards()[0]!)
     fireEvent.click(await screen.findByRole('menuitem', { name: /Move to Trash/ }))
-    await waitFor(() => expect(api.calls(IPC_CHANNELS.MOCKUP_TRASH)).toEqual([{ ids: [1], from: 'library' }]))
+    await waitFor(() =>
+      expect(api.calls(IPC_CHANNELS.MOCKUP_TRASH)).toEqual([{ ids: [1], from: 'library' }])
+    )
     expect(useUiStore.getState().modal).toBeNull()
     await waitFor(() => expect(undoToast).toHaveBeenCalledTimes(1))
     expect(vi.mocked(undoToast).mock.calls[0]![0]).toBe('Moved to Trash')
@@ -226,7 +228,9 @@ describe('trash', () => {
     fireEvent.click(cards()[0]!)
     cards()[0]!.focus()
     fireEvent.keyDown(cards()[0]!, { key: 'Backspace' })
-    await waitFor(() => expect(api.calls(IPC_CHANNELS.MOCKUP_TRASH)).toEqual([{ ids: [1], from: 'library' }]))
+    await waitFor(() =>
+      expect(api.calls(IPC_CHANNELS.MOCKUP_TRASH)).toEqual([{ ids: [1], from: 'library' }])
+    )
     fireEvent.click(cards()[1]!)
     cards()[1]!.focus()
     fireEvent.keyDown(cards()[1]!, { key: 'Backspace', metaKey: true })

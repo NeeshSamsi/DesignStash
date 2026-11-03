@@ -150,10 +150,7 @@ export { CHANGED_SINCE }
  * Undoes one action's own entry (a toast's Undo, the library's "Undo …"): main undoes it, out of
  * order when nothing newer touched the same things, and the screens reload.
  */
-export async function undoEntry(
-  entryId: number,
-  via: 'toast' | 'menu' = 'toast'
-): Promise<void> {
+export async function undoEntry(entryId: number, via: 'toast' | 'menu' = 'toast'): Promise<void> {
   const res = await window.api
     .invoke(IPC_CHANNELS.UNDO_ENTRY, { id: entryId, via })
     .catch(() => null)
@@ -170,9 +167,10 @@ export const ipcUndoRoutes: UndoRoutes = {
   app: async (direction) => {
     const channel = direction === 'undo' ? IPC_CHANNELS.UNDO_RUN : IPC_CHANNELS.REDO_RUN
     // Edit › Undo and ⌘Z reach the window as the same menu command, so both count as the menu.
-    const res = await (direction === 'undo'
-      ? window.api.invoke(IPC_CHANNELS.UNDO_RUN, { via: 'menu' })
-      : window.api.invoke(channel, undefined)
+    const res = await (
+      direction === 'undo'
+        ? window.api.invoke(IPC_CHANNELS.UNDO_RUN, { via: 'menu' })
+        : window.api.invoke(channel, undefined)
     ).catch(() => null)
     if (res?.success) afterUndo(res.data, direction)
   },

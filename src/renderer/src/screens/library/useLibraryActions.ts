@@ -34,26 +34,31 @@ export function useLibraryActions({
    * Stars or unstars these in one call, so it's one change and one undo entry. The cards change at
    * once and change back if main refuses. Gives the entry, or false when it failed.
    */
-  const setFavourite = useCallback(async (ids: readonly number[], favourite: boolean, from: StarFrom) => {
-    const patch = (value: boolean) => {
-      const state = useLibraryStore.getState()
-      state.setItems(state.items.map((i) => (ids.includes(i.id) ? { ...i, favourite: value } : i)))
-    }
-    patch(favourite)
-    const res = await window.api.invoke(IPC_CHANNELS.MOCKUP_SET_FAVOURITE, {
-      ids: [...ids],
-      favourite,
-      from
-    })
-    if (!res.success) {
-      patch(!favourite)
-      toast({ variant: 'error', message: 'Couldn’t update the star. Try again.' })
-      return false as const
-    }
-    const stats = await window.api.invoke(IPC_CHANNELS.LIBRARY_STATS, undefined)
-    if (stats.success) useLibraryStore.getState().setStats(stats.data)
-    return { undoEntryId: res.data.undoEntryId }
-  }, [])
+  const setFavourite = useCallback(
+    async (ids: readonly number[], favourite: boolean, from: StarFrom) => {
+      const patch = (value: boolean) => {
+        const state = useLibraryStore.getState()
+        state.setItems(
+          state.items.map((i) => (ids.includes(i.id) ? { ...i, favourite: value } : i))
+        )
+      }
+      patch(favourite)
+      const res = await window.api.invoke(IPC_CHANNELS.MOCKUP_SET_FAVOURITE, {
+        ids: [...ids],
+        favourite,
+        from
+      })
+      if (!res.success) {
+        patch(!favourite)
+        toast({ variant: 'error', message: 'Couldn’t update the star. Try again.' })
+        return false as const
+      }
+      const stats = await window.api.invoke(IPC_CHANNELS.LIBRARY_STATS, undefined)
+      if (stats.success) useLibraryStore.getState().setStats(stats.data)
+      return { undoEntryId: res.data.undoEntryId }
+    },
+    []
+  )
 
   /** Stars or unstars. In Starred an unstarred card stays until you leave, with Undo. */
   const setFavouriteFor = useCallback(
