@@ -147,6 +147,11 @@ export function registerAiHandlers(
     const sizeMb = Math.round(
       ((isMeaningModel(args.id) ? MEANING_MODEL : getModel(args.id))?.sizeBytes ?? 0) / 1_000_000
     )
+    telemetry.get().track(TELEMETRY_EVENTS.MODEL_DOWNLOAD_STARTED, {
+      model_id: args.id,
+      size_mb: sizeMb,
+      ...(args.from ? { from: args.from } : {})
+    })
     void downloader
       .download(args.id, {
         signal: controller.signal,

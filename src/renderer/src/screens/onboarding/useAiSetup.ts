@@ -79,7 +79,10 @@ export function useAiSetup(): AiSetup {
       totalBytes: meaning.sizeBytes,
       phase: 'downloading'
     })
-    const res = await window.api.invoke(IPC_CHANNELS.AI_DOWNLOAD_MODEL, { id: meaning.id })
+    const res = await window.api.invoke(IPC_CHANNELS.AI_DOWNLOAD_MODEL, {
+      id: meaning.id,
+      from: 'onboarding'
+    })
     if (!res.success || !res.data.started) setEvent(meaning.id, null)
   }, [meaningOn, meaning, meaningEvent?.phase, setEvent])
 
@@ -92,7 +95,10 @@ export function useAiSetup(): AiSetup {
       stopBackground()
       void startMeaning()
       setEvent(target, { modelId: target, receivedBytes: 0, totalBytes: 0, phase: 'downloading' })
-      const res = await window.api.invoke(IPC_CHANNELS.AI_DOWNLOAD_MODEL, { id: target })
+      const res = await window.api.invoke(IPC_CHANNELS.AI_DOWNLOAD_MODEL, {
+        id: target,
+        from: 'onboarding'
+      })
       if (!res.success || !res.data.started) {
         setEvent(target, {
           modelId: target,

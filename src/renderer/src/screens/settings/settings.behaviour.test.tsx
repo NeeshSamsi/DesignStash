@@ -494,7 +494,10 @@ describe('Settings · AI model', () => {
     await screen.findByText('Available to download')
     fireEvent.click(btn('Download'))
     await waitFor(() =>
-      expect(invoke).toHaveBeenCalledWith(IPC_CHANNELS.AI_DOWNLOAD_MODEL, { id: 'qwen7b' })
+      expect(invoke).toHaveBeenCalledWith(IPC_CHANNELS.AI_DOWNLOAD_MODEL, {
+        id: 'qwen7b',
+        from: 'settings'
+      })
     )
     act(() =>
       pushes[IPC_CHANNELS.AI_DOWNLOAD_PROGRESS]!({
@@ -973,7 +976,8 @@ describe('Meaning search row', () => {
     fireEvent.click(within(row).getByRole('button', { name: 'Download' }))
     await waitFor(() =>
       expect(invoke).toHaveBeenCalledWith(IPC_CHANNELS.AI_DOWNLOAD_MODEL, {
-        id: 'nomic-embed-v1.5'
+        id: 'nomic-embed-v1.5',
+        from: 'settings'
       })
     )
     expect(within(row).getByRole('button', { name: 'Cancel' })).toBeTruthy()

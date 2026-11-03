@@ -54,7 +54,10 @@ export function AiModelPane() {
       totalBytes: model?.sizeBytes ?? 0,
       phase: 'downloading'
     })
-    const res = await window.api.invoke(IPC_CHANNELS.AI_DOWNLOAD_MODEL, { id })
+    const res = await window.api.invoke(IPC_CHANNELS.AI_DOWNLOAD_MODEL, {
+      id,
+      from: 'settings'
+    })
     if (!res.success || !res.data.started) {
       setEvent(id, null)
       toast({

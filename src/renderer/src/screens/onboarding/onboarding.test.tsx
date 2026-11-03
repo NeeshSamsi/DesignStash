@@ -112,7 +112,7 @@ describe('meaning search in AI setup', () => {
     fireEvent.click(btn('Download 2.2 GB'))
     await waitFor(() =>
       expect(api.sent(IPC_CHANNELS.AI_DOWNLOAD_MODEL)).toEqual(
-        expect.arrayContaining([{ id: 'a' }, { id: MEANING }])
+        expect.arrayContaining([{ id: 'a', from: 'onboarding' }, { id: MEANING, from: 'onboarding' }])
       )
     )
     api.push(IPC_CHANNELS.AI_DOWNLOAD_PROGRESS, progress('downloading', 54_000_000))
@@ -130,7 +130,7 @@ describe('meaning search in AI setup', () => {
     await screen.findByText('Model a')
     fireEvent.click(meaningSwitch())
     fireEvent.click(btn('Download 2.1 GB'))
-    await waitFor(() => expect(api.sent(IPC_CHANNELS.AI_DOWNLOAD_MODEL)).toEqual([{ id: 'a' }]))
+    await waitFor(() => expect(api.sent(IPC_CHANNELS.AI_DOWNLOAD_MODEL)).toEqual([{ id: 'a', from: 'onboarding' }]))
   })
 
   it('already there, it reads Ready, adds nothing to the total and does not download again', async () => {
@@ -140,7 +140,7 @@ describe('meaning search in AI setup', () => {
     expect(within(card()).getByText('Ready')).toBeTruthy()
     expect((meaningSwitch() as HTMLButtonElement).disabled).toBe(true)
     fireEvent.click(btn('Download 2.1 GB'))
-    await waitFor(() => expect(api.sent(IPC_CHANNELS.AI_DOWNLOAD_MODEL)).toEqual([{ id: 'a' }]))
+    await waitFor(() => expect(api.sent(IPC_CHANNELS.AI_DOWNLOAD_MODEL)).toEqual([{ id: 'a', from: 'onboarding' }]))
   })
 
   it('says where to try again when it fails, and leaves the vision model alone', async () => {
@@ -163,7 +163,7 @@ describe('meaning search in AI setup', () => {
     expect(card()).toBeTruthy()
     expect(btn('Continue')).toBeTruthy()
     fireEvent.click(btn('Continue'))
-    await waitFor(() => expect(api.sent(IPC_CHANNELS.AI_DOWNLOAD_MODEL)).toEqual([{ id: MEANING }]))
+    await waitFor(() => expect(api.sent(IPC_CHANNELS.AI_DOWNLOAD_MODEL)).toEqual([{ id: MEANING, from: 'onboarding' }]))
     expect(api.sent(IPC_CHANNELS.AI_SET_ACTIVE)).toEqual([])
     expect(onComplete).not.toHaveBeenCalled()
   })
@@ -173,7 +173,7 @@ describe('meaning search in AI setup', () => {
     mount('ai')
     await screen.findByText('Model a')
     fireEvent.click(screen.getAllByRole('button', { name: 'Skip AI' })[0]!)
-    await waitFor(() => expect(api.sent(IPC_CHANNELS.AI_DOWNLOAD_MODEL)).toEqual([{ id: MEANING }]))
+    await waitFor(() => expect(api.sent(IPC_CHANNELS.AI_DOWNLOAD_MODEL)).toEqual([{ id: MEANING, from: 'onboarding' }]))
   })
 
   it('with both switched off, nothing downloads', async () => {
@@ -360,7 +360,7 @@ describe('AI setup', () => {
     mount('ai')
     await screen.findByText('Model a')
     fireEvent.click(btn('Download 2.1 GB'))
-    await waitFor(() => expect(api.sent(IPC_CHANNELS.AI_DOWNLOAD_MODEL)).toEqual([{ id: 'a' }]))
+    await waitFor(() => expect(api.sent(IPC_CHANNELS.AI_DOWNLOAD_MODEL)).toEqual([{ id: 'a', from: 'onboarding' }]))
 
     api.push(IPC_CHANNELS.AI_DOWNLOAD_PROGRESS, {
       modelId: 'a',
@@ -561,7 +561,7 @@ describe('AI setup', () => {
     expect(dialog.textContent).toContain('Pick up where you left off?')
     expect(dialog.textContent).toContain('You got 860 MB of 2.1 GB before DesignStash closed.')
     fireEvent.click(btn('Resume'))
-    await waitFor(() => expect(api.sent(IPC_CHANNELS.AI_DOWNLOAD_MODEL)).toEqual([{ id: 'a' }]))
+    await waitFor(() => expect(api.sent(IPC_CHANNELS.AI_DOWNLOAD_MODEL)).toEqual([{ id: 'a', from: 'onboarding' }]))
   })
 
   it('Start over discards the partial download', async () => {

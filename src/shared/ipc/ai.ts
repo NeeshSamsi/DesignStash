@@ -102,7 +102,11 @@ export const aiContract = {
     })
   },
   [IPC_CHANNELS.AI_DOWNLOAD_MODEL]: {
-    request: z.object({ id: z.string() }),
+    request: z.object({
+      id: z.string(),
+      /** Where the download began, for telemetry. */
+      from: z.enum(['onboarding', 'settings']).optional()
+    }),
     response: z.object({ started: z.boolean() })
   },
   [IPC_CHANNELS.AI_CANCEL_DOWNLOAD]: {

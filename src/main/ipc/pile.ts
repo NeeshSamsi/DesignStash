@@ -12,13 +12,19 @@ import { registerIpcHandler } from './register'
 
 export function registerPileHandlers(ctx: HandlerContext): void {
   const { repo, ai, telemetry } = ctx
-  // Telemetry: how many mockups were approved into My Stash, and whether a model was on. Counts only.
-  const approved = async (count: number) => {
+  // Telemetry: how many mockups were approved into My Stash, whether a model was on, whether it was a
+  // pile or a mockup on its own, and how many had their AI words changed by the person. Counts only.
+  const approved = async (count: number, kind: 'mockup' | 'pile', edited: number) => {
     telemetry.get().track(TELEMETRY_EVENTS.AI_ITEM_APPROVED, {
       count,
-      had_model: (await ai.activeProvider()) !== null
+      had_model: (await ai.activeProvider()) !== null,
+      kind,
+      edited
     })
   }
+  /** How many of these mockups the person edited in Look it over. Read before the stash clears the drafts. */
+  const editedIn = (ids: number[]) =>
+    [...repo.drafts.getDrafts(ids).values()].filter((d) => d.keptFields.length > 0).length
   const piles = new PileService(repo)
   const lookOver = new LookOverService(repo, () => ai.activeProvider())
   const stash = new StashService(repo, lookOver)
@@ -105,19 +111,27 @@ export function registerPileHandlers(ctx: HandlerContext): void {
 
   // Stash pile and Stash & next are one action each in the undo history, and in Look it over's own
   // steps: undo puts the mockups back in To stash with their drafts.
-  const stashed = async (label: string, mockupIds: number[], run: () => Promise<StashResult>) => {
+  const stashed = async (
+    label: string,
+    mockupIds: number[],
+    kind: 'mockup' | 'pile',
+    run: () => Promise<StashResult>
+  ) => {
+    const edited = editedIn(mockupIds)
     const { result, record } = await ctx.dataOps.track(label, { mockupIds }, run)
     if (!result.ok) return result
     countsChanged(ctx)
-    void approved(result.stashedIds.length).catch(() => {})
+    void approved(result.stashedIds.length, kind, edited).catch(() => {})
     return { ...result, ...undoEntry(ctx.undo.record(record)) }
   }
 
   registerIpcHandler(IPC_CHANNELS.PILE_STASH, (args) =>
-    stashed('Stash pile', ctx.dataOps.scopes.pile(args.pileId), () => stash.stashPile(args.pileId))
+    stashed('Stash pile', ctx.dataOps.scopes.pile(args.pileId), 'pile', () =>
+      stash.stashPile(args.pileId)
+    )
   )
 
   registerIpcHandler(IPC_CHANNELS.MOCKUP_STASH, (args) =>
-    stashed('Stash', [args.mockupId], () => stash.stashSingle(args.mockupId))
+    stashed('Stash', [args.mockupId], 'mockup', () => stash.stashSingle(args.mockupId))
   )
 }

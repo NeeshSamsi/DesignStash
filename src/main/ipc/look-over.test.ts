@@ -459,3 +459,64 @@ describe('stash with real cover files', () => {
     }
   })
 })
+
+describe('ai_item_approved telemetry', () => {
+  it('says what was stashed, whether a model was on and how many had their AI words changed', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'ds-stash-telemetry-'))
+    try {
+      const test = createTestDb()
+      handlers.clear()
+      const r = test.repo
+      seedTaxonomy(test.db)
+      ensureSearchIndex(test.db)
+      const track = vi.fn()
+      const { registerPileHandlers } = await import('./pile')
+      registerPileHandlers({
+        repo: r,
+        push: vi.fn(),
+        ai: { activeProvider: async () => ({ id: 's', name: 's', analyze: vi.fn() }) },
+        telemetry: { get: () => ({ track }) },
+        ...undoForTests(r, test.db)
+      } as unknown as HandlerContext)
+      const mk = (name: string) => {
+        const cover = join(dir, `${name}.webp`)
+        writeFileSync(cover, 'c')
+        const m = r.mockups.createMockup({
+          ...sample,
+          title: name,
+          libraryPath: `/lib/${name}.psd`,
+          coverPath: cover
+        })
+        r.mockups.setStage([m.id], 'to_stash')
+        return m
+      }
+      const [top, side, alone] = [mk('top'), mk('side'), mk('alone')]
+      r.piles.createPile([top.id, side.id], top.id)
+      r.drafts.ensureDraft(top.id, { title: 't', description: '', tagIds: [], keptFields: ['title'] })
+      r.drafts.ensureDraft(side.id, { title: 's', description: '', tagIds: [] })
+
+      await call(IPC_CHANNELS.PILE_STASH, { pileId: top.id })
+      await vi.waitFor(() =>
+        expect(track).toHaveBeenCalledWith('ai_item_approved', {
+          count: 2,
+          had_model: true,
+          kind: 'pile',
+          edited: 1
+        })
+      )
+
+      await call(IPC_CHANNELS.MOCKUP_STASH, { mockupId: alone.id })
+      await vi.waitFor(() =>
+        expect(track).toHaveBeenCalledWith('ai_item_approved', {
+          count: 1,
+          had_model: true,
+          kind: 'mockup',
+          edited: 0
+        })
+      )
+      test.sqlite.close()
+    } finally {
+      rmSync(dir, { recursive: true, force: true })
+    }
+  })
+})

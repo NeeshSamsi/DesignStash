@@ -365,6 +365,31 @@ describe('AI_DELETE_MODEL', () => {
 })
 
 describe('AI_DOWNLOAD_MODEL tracking', () => {
+  it('sends model_download_started with the model, its size and where the download began', async () => {
+    const track = vi.fn()
+    handlers.clear()
+    registerAiHandlers({
+      settings,
+      push,
+      telemetry: { get: () => ({ track }) },
+      ai: {
+        modelsDir,
+        downloader: { purgeSetAside: async () => {}, download: () => new Promise<never>(() => {}) },
+        activeDownloads: new Map(),
+        embeddings
+      }
+    } as unknown as HandlerContext)
+    await call(IPC_CHANNELS.AI_DOWNLOAD_MODEL, { id: 'qwen3-vl-4b', from: 'onboarding' })
+    expect(track).toHaveBeenCalledWith('model_download_started', {
+      model_id: 'qwen3-vl-4b',
+      size_mb: expect.any(Number),
+      from: 'onboarding'
+    })
+    // A second press while it runs starts nothing, so says nothing.
+    await call(IPC_CHANNELS.AI_DOWNLOAD_MODEL, { id: 'qwen3-vl-4b', from: 'settings' })
+    expect(track).toHaveBeenCalledTimes(1)
+  })
+
   it('keeps a restarted download tracked when the cancelled one settles late', async () => {
     const settle: (() => void)[] = []
     const download = vi.fn(
