@@ -256,6 +256,22 @@ describe('REPORT_COPY: preview, send and copy-full', () => {
     expect(sent[0]!.details).toBe(text)
   })
 
+  it('sends the ids of this launch’s recent errors and says how many in the details', async () => {
+    registerWithReporter('sent', { recentExceptionIds: () => ['e1', 'e2'] })
+    const preview = await call<{ text: string }>(IPC_CHANNELS.REPORT_COPY, { action: 'preview' })
+    expect(preview.success && preview.data.text).toContain('Recent errors this launch: 2')
+    await call(IPC_CHANNELS.REPORT_COPY, { action: 'send', message: 'x' })
+    expect(sent[0]!.extras).toEqual({ relatedExceptionIds: ['e1', 'e2'] })
+  })
+
+  it('says no recent errors and sends no ids when there are none', async () => {
+    registerWithReporter('sent', { recentExceptionIds: () => [] })
+    const preview = await call<{ text: string }>(IPC_CHANNELS.REPORT_COPY, { action: 'preview' })
+    expect(preview.success && preview.data.text).toContain('Recent errors this launch: 0')
+    await call(IPC_CHANNELS.REPORT_COPY, { action: 'send', message: 'x' })
+    expect(sent[0]!.extras).toEqual({})
+  })
+
   it('captures the window as a fitted JPEG data URL, or null when there is no window', async () => {
     const jpeg = Buffer.from('jpeg')
     registerWithReporter('sent', {

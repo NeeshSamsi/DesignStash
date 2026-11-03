@@ -32,7 +32,11 @@ export function registerPreAppHandlers({
 }: BootHandlerDeps & { telemetry?: TelemetryRef }): void {
   registerAppHandlers()
   registerRendererErrorHandler(telemetry ?? null)
-  registerBootHandlers(deps)
+  registerBootHandlers({
+    ...deps,
+    recentExceptionIds:
+      deps.recentExceptionIds ?? (() => telemetry?.get().recentExceptionIds() ?? [])
+  })
 }
 
 /**

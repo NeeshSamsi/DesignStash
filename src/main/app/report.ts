@@ -15,6 +15,8 @@ export interface ReportFacts {
   aiModel: string
   /** Crashes noted by the crash log, as one line. Left out when absent. */
   crashes?: string
+  /** How many errors this launch has reported. Left out when unknown. */
+  recentErrors?: number
 }
 
 /** How many log lines go with a report. */
@@ -37,7 +39,10 @@ export function buildReport(facts: ReportFacts): string {
       `To sort: ${count(facts.toSort)}, To stash: ${count(facts.toStash)}, Trash: ${count(facts.trash)}`,
       `Stash check: ${facts.stashCheck}`,
       `AI model: ${facts.aiModel}`,
-      ...(facts.crashes ? [`Crashes: ${facts.crashes}`] : [])
+      ...(facts.crashes ? [`Crashes: ${facts.crashes}`] : []),
+      ...(facts.recentErrors !== undefined
+        ? [`Recent errors this launch: ${facts.recentErrors}`]
+        : [])
     ].join('\n')
   )
 }

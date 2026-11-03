@@ -23,6 +23,8 @@ export interface BootHandlerDeps {
   logTail?: (lines: number) => string
   /** The crash line for the report, e.g. "none in the last 7 days". */
   crashLine?: () => string
+  /** Ids of the exceptions this launch has reported, newest last. Empty when telemetry is off. */
+  recentExceptionIds?: () => string[]
   /** The window as an image, for the feedback screenshot. The focused window by default. */
   captureWindow?: () => Promise<CapturedImage | null>
 }
@@ -89,9 +91,11 @@ export function registerBootHandlers({ settings, repo, ...deps }: BootHandlerDep
       trash: counts?.trash ?? null,
       stashCheck: settings.get().stashCheck?.result ?? 'not checked yet',
       aiModel: settings.get().activeModelId ?? 'none',
-      ...(crashes !== undefined && { crashes })
+      ...(crashes !== undefined && { crashes }),
+      recentErrors: recentIds().length
     }
   }
+  const recentIds = () => deps.recentExceptionIds?.() ?? []
   const details = (context?: { title: string; screen: string }) =>
     buildReportDetails(facts(), readTail(REPORT_LOG_LINES), context)
   const captureWindow = deps.captureWindow ?? captureFocusedWindow
@@ -104,7 +108,8 @@ export function registerBootHandlers({ settings, repo, ...deps }: BootHandlerDep
         (await deps.reporter?.send(args?.message ?? '', details(args?.context), {
           ...(args?.kind && { kind: args.kind }),
           ...(args?.from && { from: args.from }),
-          ...(args?.screenshot && { screenshot: args.screenshot })
+          ...(args?.screenshot && { screenshot: args.screenshot }),
+          ...(recentIds().length > 0 && { relatedExceptionIds: recentIds() })
         })) ?? 'unavailable'
       return { copied: false, outcome }
     }
