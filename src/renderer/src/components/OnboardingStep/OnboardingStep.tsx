@@ -14,8 +14,6 @@ export interface OnboardingStepProps
     Omit<ComponentProps<'div'>, keyof OnboardingStepContractProps | 'title' | 'children'> {
   /** Which of the five steps this is. Figma draws welcome as 1 and standard as 3. */
   step?: StepIndicatorProps['step']
-  /** A quieter line under the body (welcome's note that usage data is on). */
-  note?: string
   /** The primary button. Defaults to "Get started" on welcome and "Continue" on standard. */
   primaryLabel?: string
   /** The primary's label while `busy`, e.g. "Checking…" or "Starting download…". */
@@ -42,7 +40,6 @@ export interface OnboardingStepProps
 export function OnboardingStep({
   className,
   step,
-  note,
   primaryLabel,
   busyLabel = 'Checking…',
   primaryDisabled = false,
@@ -53,7 +50,19 @@ export function OnboardingStep({
   onPrimary,
   ...rest
 }: OnboardingStepProps) {
-  const { variant, busy, footer, showContent, showSkip, title, body, content, ...props } = {
+  const {
+    variant,
+    busy,
+    footer,
+    showContent,
+    showSkip,
+    showNote,
+    title,
+    body,
+    note,
+    content,
+    ...props
+  } = {
     ...ONBOARDING_STEP_DEFAULTS,
     ...rest
   }
@@ -83,7 +92,7 @@ export function OnboardingStep({
       <div className="flex w-full flex-col gap-2">
         <h1 className={onboardingStepTitleVariants({ variant })}>{title}</h1>
         <p className="type-body-base-regular text-muted-foreground">{body}</p>
-        {note && <p className="type-caption-xs-regular text-tertiary">{note}</p>}
+        {showNote && <p className="type-caption-xs-regular text-tertiary">{note}</p>}
       </div>
 
       {!welcome && showContent && content}

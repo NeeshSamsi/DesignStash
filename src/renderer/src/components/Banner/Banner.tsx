@@ -35,7 +35,8 @@ const ICONS = {
  * Banner — Persistent inline message at the top of a view.
  * Figma: https://www.figma.com/design/fB8PHTrzz89lAQOhXbsHMK/DesignStash?node-id=214-777
  * Neutral card with a 3px left accent in the tone colour; errors are announced, the rest are polite.
- * An error banner also offers Report this wherever the app can open the feedback dialog.
+ * An error banner also offers Report this wherever the app can open the feedback dialog, unless
+ * `showReport` is off because the person can fix it themselves.
  */
 export function Banner({
   className,
@@ -64,7 +65,7 @@ export function Banner({
         <p className="type-body-sm-medium text-foreground">{props.title}</p>
         <p className="type-caption-xs-regular text-muted-foreground">{props.message}</p>
       </div>
-      {props.tone === 'error' && report && (
+      {props.tone === 'error' && props.showReport && report && (
         <Button variant="ghost" size="xs" type="button" onClick={report}>
           {REPORT_THIS}
         </Button>

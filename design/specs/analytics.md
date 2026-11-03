@@ -97,7 +97,7 @@ Help › Send Feedback…, Settings › About › Send feedback, and "Report thi
 
 - **What the person chooses:** a type (Problem, Idea, Other), their message, and an optional screenshot of the window, off by default and previewed.
 - **What they see before Send:** the exact text that goes with it: version, system, library counts, the crash line and the last 200 log lines, all path-scrubbed, expandable.
-- **"Report this" appears** on `ErrorState`, error `Banner`s and error toasts with no action of their own, wherever the app shell is up (so not on the crash or boot screens). Toasts that aren't failures opt out with `report: false`: things the person fixes themselves, and expected refusals.
+- **"Report this" appears** on `ErrorState`, error `Banner`s and error toasts with no action of their own, wherever the app shell is up (so not on the crash or boot screens). Anything the person can fix themselves, or an expected refusal, leaves it out: `report: false` on a toast, `showReport={false}` on a banner (`show-report` in Figma).
 - **Opened from an error:** the error's title and screen are filled in, and the report carries the ids of that launch's recent exceptions (`related_exception_ids`), so a report and its error can be found together.
 - **Limits:** message 4,000 characters, details 40,000, screenshot about 600 KB.
 - **Offline or refused:** offline, the report is kept (up to 5) and sent next launch. If PostHog refuses it or no key is built in, the dialog offers Copy report.

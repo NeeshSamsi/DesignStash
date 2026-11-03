@@ -869,7 +869,8 @@
       },
       "booleans": {
         "show-details": true,
-        "show-secondary": true
+        "show-secondary": true,
+        "show-report": true
       },
       "texts": {
         "title": "Couldn’t load your library",
@@ -895,7 +896,8 @@
       },
       "booleans": {
         "action": true,
-        "dismissible": true
+        "dismissible": true,
+        "show-report": true
       },
       "texts": {
         "title": "Title",
@@ -1597,11 +1599,13 @@
       "booleans": {
         "footer": true,
         "show-content": true,
-        "show-skip": true
+        "show-skip": true,
+        "show-note": false
       },
       "texts": {
         "title": "Set up on-device AI",
-        "body": "A small model writes titles and tags for new mockups. Nothing leaves your Mac."
+        "body": "A small model writes titles and tags for new mockups. Nothing leaves your Mac.",
+        "note": "Anonymous usage data is on to help improve DesignStash. You can switch it off in a moment."
       },
       "swaps": {
         "content": {

@@ -309,6 +309,8 @@ export function CoverPanel({
           title={ERROR_TITLE}
           message={intake.problem ? ERROR_MESSAGE : (errorMessage ?? ERROR_MESSAGE)}
           action={false}
+          // Every reason here is one another file fixes, so there's nothing to report.
+          showReport={false}
           onDismiss={intake.dismissProblem}
         />
       )}

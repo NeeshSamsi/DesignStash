@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen } from '@testing-library/react'
 import { COVER_MAX_BYTES } from '@shared/cover-fit'
+import { useUiStore } from '@renderer/stores/uiStore'
 import { CoverPanel, type CoverPanelProps } from './CoverPanel'
 
 // Behaviour spec for the cover panel — see design/specs/cover.md.
@@ -174,6 +175,10 @@ describe('CoverPanel · cover image', () => {
     const banner = container.querySelector('[data-ds="Banner"]')!
     expect(banner.getAttribute('data-tone')).toBe('error')
     expect(screen.getByText('We couldn’t use that image')).not.toBeNull()
+    // Another file fixes it, so it isn't one to report, even where the app could.
+    useUiStore.setState({ reportHost: true })
+    expect(screen.queryByRole('button', { name: 'Report this' })).toBeNull()
+    useUiStore.setState({ reportHost: false })
     expect(
       screen.getByText(
         'Your cover hasn’t changed. Try another file (PNG, JPG or WebP, up to 25 MB).'

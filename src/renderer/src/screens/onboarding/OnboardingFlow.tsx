@@ -72,6 +72,7 @@ export function OnboardingFlow({ onComplete, start = 'welcome' }: OnboardingFlow
               variant="welcome"
               title={WELCOME.title}
               body={WELCOME.body}
+              showNote
               note={WELCOME_NOTE}
               onPrimary={() => {
                 completed('welcome')

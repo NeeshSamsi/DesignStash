@@ -69,6 +69,11 @@ describe('Report this', () => {
     expect(screen.queryByRole('button', { name: 'Report this' })).toBeNull()
   })
 
+  it('is left out of a banner the person can fix themselves', () => {
+    render(<Banner tone="error" title="Wrong file" message="Try another." showReport={false} />)
+    expect(screen.queryByRole('button', { name: 'Report this' })).toBeNull()
+  })
+
   it('is not offered where the app cannot open the feedback dialog', () => {
     useUiStore.setState({ reportHost: false })
     render(<Banner tone="error" title="Couldn’t load" message="Try again." />)

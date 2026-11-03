@@ -22,7 +22,8 @@ export const BANNER_CONTRACT = {
   disabled: false,
   booleans: {
     action: true,
-    dismissible: true
+    dismissible: true,
+    showReport: true
   },
   texts: {
     title: 'Title',
@@ -41,6 +42,8 @@ export interface BannerContractProps {
   action?: boolean
   /** Figma boolean. Default `true`. */
   dismissible?: boolean
+  /** Figma boolean. Default `true`. */
+  showReport?: boolean
   /** Figma text. Default "Title". */
   title?: string
   /** Figma text. Default "Message". */
@@ -52,6 +55,7 @@ export const BANNER_DEFAULTS = {
   tone: 'info',
   action: true,
   dismissible: true,
+  showReport: true,
   title: 'Title',
   message: 'Message'
 } satisfies BannerContractProps

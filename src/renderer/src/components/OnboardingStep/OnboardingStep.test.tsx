@@ -11,10 +11,17 @@ describe('OnboardingStep', () => {
   })
 
   it('renders the Figma default text', () => {
-    render(<OnboardingStep />)
+    render(<OnboardingStep showNote />)
     for (const text of Object.values<string>(ONBOARDING_STEP_CONTRACT.texts)) {
       expect(screen.getAllByText(text).length).toBeGreaterThan(0)
     }
+  })
+
+  it('shows the note only when it is switched on', () => {
+    const { rerender } = render(<OnboardingStep note="A quiet line." />)
+    expect(screen.queryByText('A quiet line.')).toBeNull()
+    rerender(<OnboardingStep showNote note="A quiet line." />)
+    expect(screen.getByText('A quiet line.')).not.toBeNull()
   })
 })
 

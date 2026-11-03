@@ -22,7 +22,8 @@ export const ERROR_STATE_CONTRACT = {
   disabled: false,
   booleans: {
     showDetails: true,
-    showSecondary: true
+    showSecondary: true,
+    showReport: true
   },
   texts: {
     title: 'Couldn’t load your library',
@@ -42,6 +43,8 @@ export interface ErrorStateContractProps {
   showDetails?: boolean
   /** Figma boolean. Default `true`. */
   showSecondary?: boolean
+  /** Figma boolean. Default `true`. */
+  showReport?: boolean
   /** Figma text. Default "Couldn’t load your library". */
   title?: string
   /** Figma text. Default "The database is busy. Try again in a moment.". */
@@ -55,6 +58,7 @@ export const ERROR_STATE_DEFAULTS = {
   variant: 'inline',
   showDetails: true,
   showSecondary: true,
+  showReport: true,
   title: 'Couldn’t load your library',
   message: 'The database is busy. Try again in a moment.',
   code: 'A report is ready to copy if you need to ask for help.'

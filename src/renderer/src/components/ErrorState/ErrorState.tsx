@@ -57,6 +57,7 @@ export function ErrorState({
           {...(props.showSecondary && secondaryLabel ? { secondaryLabel } : {})}
           {...(onSecondary ? { onSecondary } : {})}
           dismissible={false}
+          showReport={props.showReport}
         />
       </div>
     )
@@ -89,7 +90,7 @@ export function ErrorState({
       </h1>
       <p className="type-body-sm-regular text-muted-foreground">{props.message}</p>
       <div className="flex items-start gap-2">
-        {report && (
+        {props.showReport && report && (
           <Button variant="ghost" size="sm" onClick={report}>
             {REPORT_THIS}
           </Button>
