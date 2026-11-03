@@ -59,7 +59,7 @@ describe('CoverDropZone', () => {
     const { container } = render(<CoverDropZone onCover={onCover} />)
     const file = png()
     fireEvent.drop(zone(container), { dataTransfer: drag(file) })
-    expect(onCover).toHaveBeenCalledWith(file)
+    expect(onCover).toHaveBeenCalledWith(file, 'drop')
   })
 
   it('shows the error inside the zone for an image over 25 MB', () => {

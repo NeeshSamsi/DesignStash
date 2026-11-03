@@ -84,6 +84,14 @@ export function reportFirstSuggestion(
   })
 }
 
+/** A place in the search results as a range, so the exact position is never sent. */
+export function positionBucket(n: number): string {
+  if (n <= 1) return '1'
+  if (n <= 3) return '2-3'
+  if (n <= 10) return '4-10'
+  return '11+'
+}
+
 /** How many results a search returned, as a range. */
 export function resultsBucket(n: number): string {
   return sizeBucket(n)

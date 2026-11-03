@@ -802,14 +802,15 @@ function Session({ queue, from, others, onClose, onBackToSort }: SessionProps) {
 
   const setCover = (id: number, next: Cover) => setCovers((current) => ({ ...current, [id]: next }))
 
-  const replaceCover = (file: File) => {
+  const replaceCover = (file: File, via: 'file' | 'drop' = 'file') => {
     if (!item) return
     setCoverError(undefined)
     setCoverState('replacing')
     void window.api
       .invoke(IPC_CHANNELS.MOCKUP_SET_COVER, {
         mockupId: item.mockupId,
-        filePath: window.api.getPathForFile(file)
+        filePath: window.api.getPathForFile(file),
+        via
       })
       .then((res) => {
         if (res.success && res.data.ok) {

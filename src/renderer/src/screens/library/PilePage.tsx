@@ -82,11 +82,15 @@ export function PilePage({ pile }: { pile: OpenPile }) {
   }
 
   /** Stars or unstars these in one go: one change, one undo entry. */
-  const setFavourite = async (targets: readonly LibraryItem[], favourite: boolean) => {
+  const setFavourite = async (
+    targets: readonly LibraryItem[],
+    favourite: boolean,
+    from: 'card' | 'menu'
+  ) => {
     const ids = targets.filter((item) => item.favourite !== favourite).map((item) => item.id)
     if (ids.length === 0) return
     const res = await window.api
-      .invoke(IPC_CHANNELS.MOCKUP_SET_FAVOURITE, { ids, favourite })
+      .invoke(IPC_CHANNELS.MOCKUP_SET_FAVOURITE, { ids, favourite, from })
       .catch(() => null)
     if (res?.success) void syncLibrary()
     else toast({ variant: 'error', message: 'Couldn’t update the star. Try again.' })
@@ -221,12 +225,12 @@ export function PilePage({ pile }: { pile: OpenPile }) {
                 {...(item.coverPath ? { coverSrc: coverUrl(item.coverPath) } : {})}
                 favourite={item.favourite}
                 state={coverDisplay(item, raw.isSelected(key))}
-                onToggleFavourite={(favourite) => void setFavourite([item], favourite)}
+                onToggleFavourite={(favourite) => void setFavourite([item], favourite, 'card')}
                 onMore={(event) => {
                   const box = event.currentTarget.getBoundingClientRect()
                   openMenuFor(item, { x: box.left, y: box.bottom })
                 }}
-                onOpenInPhotoshop={() => void openInPhotoshop(item)}
+                onOpenInPhotoshop={() => void openInPhotoshop(item, 'card')}
                 onEditDetails={() => editDetails(item)}
               />
             )
@@ -239,9 +243,9 @@ export function PilePage({ pile }: { pile: OpenPile }) {
         onClose={() => setMenu(null)}
         lastUndo={null}
         actions={{
-          openInPhotoshop: (item) => void openInPhotoshop(item),
+          openInPhotoshop: (item) => void openInPhotoshop(item, 'menu'),
           editDetails,
-          star: (targets, favourite) => void setFavourite(targets, favourite),
+          star: (targets, favourite) => void setFavourite(targets, favourite, 'menu'),
           putOnTop: (item) => void makeTop(item),
           removeFromPile: (item) => void removeItem(item),
           trash: (targets) => void trash(targets),

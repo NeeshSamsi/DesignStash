@@ -15,7 +15,7 @@ export interface CoverDropZoneProps
     CoverDropZoneContractProps,
     Omit<ComponentProps<'div'>, keyof CoverDropZoneContractProps | 'onDrop'> {
   /** The file that became the cover: the first image of a drop, paste or pick. */
-  onCover?: (file: File) => void
+  onCover?: (file: File, via?: 'file' | 'drop') => void
   /** Upload progress, 0–100, while `state` is `uploading`. */
   percent?: number
 }

@@ -99,7 +99,7 @@ describe('CoverPanel · cover image', () => {
     expect(input.accept).toBe('image/png,image/jpeg,image/webp')
     const file = png()
     fireEvent.change(input, { target: { files: [file] } })
-    expect(onCover).toHaveBeenCalledWith(file)
+    expect(onCover).toHaveBeenCalledWith(file, 'file')
     // The panel only swaps the image when its parent passes the new coverSrc.
     expect(coverImg(container)?.getAttribute('src')).toBe('file:///old.png')
   })
@@ -130,7 +130,7 @@ describe('CoverPanel · cover image', () => {
     const files = [png('a.png'), png('b.png'), png('c.png')]
     fireEvent.drop(root, { dataTransfer: dragData(...files) })
     expect(onCover).toHaveBeenCalledOnce()
-    expect(onCover).toHaveBeenCalledWith(files[0])
+    expect(onCover).toHaveBeenCalledWith(files[0], 'drop')
     expect(screen.getByText('We’ll use the first image (3 files)')).not.toBeNull()
     expect(overlay(container)).toBeNull()
   })
@@ -140,7 +140,7 @@ describe('CoverPanel · cover image', () => {
     renderPanel({ onCover })
     const file = png('pasted.png')
     fireEvent.paste(document, { clipboardData: { files: [file] } })
-    expect(onCover).toHaveBeenCalledWith(file)
+    expect(onCover).toHaveBeenCalledWith(file, 'file')
   })
 
   it('leaves a paste alone when it is aimed at a text field or carries no image', () => {

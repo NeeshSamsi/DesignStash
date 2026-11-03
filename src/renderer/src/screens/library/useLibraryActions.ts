@@ -20,6 +20,9 @@ export interface LibraryActionsInput {
   clearSelection: () => void
 }
 
+/** Where the star was pressed, for telemetry. */
+export type StarFrom = 'card' | 'details' | 'menu'
+
 /** What the page does to mockups. Every reversible one is instant with an Undo toast. */
 export function useLibraryActions({
   starredOnly,
@@ -31,7 +34,7 @@ export function useLibraryActions({
    * Stars or unstars these in one call, so it's one change and one undo entry. The cards change at
    * once and change back if main refuses. Gives the entry, or false when it failed.
    */
-  const setFavourite = useCallback(async (ids: readonly number[], favourite: boolean) => {
+  const setFavourite = useCallback(async (ids: readonly number[], favourite: boolean, from: StarFrom) => {
     const patch = (value: boolean) => {
       const state = useLibraryStore.getState()
       state.setItems(state.items.map((i) => (ids.includes(i.id) ? { ...i, favourite: value } : i)))
@@ -39,7 +42,8 @@ export function useLibraryActions({
     patch(favourite)
     const res = await window.api.invoke(IPC_CHANNELS.MOCKUP_SET_FAVOURITE, {
       ids: [...ids],
-      favourite
+      favourite,
+      from
     })
     if (!res.success) {
       patch(!favourite)
@@ -53,11 +57,11 @@ export function useLibraryActions({
 
   /** Stars or unstars. In Starred an unstarred card stays until you leave, with Undo. */
   const setFavouriteFor = useCallback(
-    async (targets: readonly LibraryItem[], favourite: boolean) => {
+    async (targets: readonly LibraryItem[], favourite: boolean, from: StarFrom) => {
       const changed = targets.filter((item) => item.favourite !== favourite)
       if (changed.length === 0) return
       const ids = changed.map((item) => item.id)
-      const done = await setFavourite(ids, favourite)
+      const done = await setFavourite(ids, favourite, from)
       if (!done || !(starredOnly && !favourite)) return
       for (const id of ids) keepLingering(id)
       undoToast('Removed from Starred', done.undoEntryId)

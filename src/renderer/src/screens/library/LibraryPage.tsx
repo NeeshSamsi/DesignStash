@@ -300,11 +300,11 @@ export default function LibraryPage({
   }
 
   const menuActions = {
-    openInPhotoshop: (item: LibraryItem) => void openInPhotoshop(item),
+    openInPhotoshop: (item: LibraryItem) => void openInPhotoshop(item, 'menu'),
     editDetails,
     openPile: (item: LibraryItem) => openPileFor(item),
     star: (targets: LibraryItem[], favourite: boolean) =>
-      void actions.setFavouriteFor(targets, favourite),
+      void actions.setFavouriteFor(targets, favourite, 'menu'),
     trash: (targets: LibraryItem[]) => void actions.trash(targets),
     newPile,
     disband: (item: LibraryItem) => void piles.disband([item]),
@@ -432,12 +432,12 @@ export default function LibraryPage({
                       : coverDisplay(item, selection.isSelected(key))
                 }
                 {...(target ? { dropHint: dropHint(drag.items, item) } : {})}
-                onToggleFavourite={(favourite) => void actions.setFavouriteFor([item], favourite)}
+                onToggleFavourite={(favourite) => void actions.setFavouriteFor([item], favourite, 'card')}
                 onMore={(event) => {
                   const box = event.currentTarget.getBoundingClientRect()
                   openMenuFor(item, { x: box.left, y: box.bottom })
                 }}
-                onOpenInPhotoshop={() => void openInPhotoshop(item)}
+                onOpenInPhotoshop={() => void openInPhotoshop(item, 'card')}
                 onEditDetails={() => editDetails(item)}
               />
             )

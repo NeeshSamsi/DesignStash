@@ -163,7 +163,9 @@ describe('card menu', () => {
     fireEvent.contextMenu(cards()[0]!)
     fireEvent.click(await screen.findByRole('menuitem', { name: 'Open in Photoshop' }))
     await waitFor(() =>
-      expect(api.calls(IPC_CHANNELS.MOCKUP_OPEN_EXTERNAL)).toEqual([{ mockupId: 5 }])
+      expect(api.calls(IPC_CHANNELS.MOCKUP_OPEN_EXTERNAL)).toEqual([
+        { mockupId: 5, from: 'menu', searchActive: false }
+      ])
     )
     fireEvent.contextMenu(cards()[0]!)
     fireEvent.click(await screen.findByRole('menuitem', { name: /Edit details/ }))
@@ -180,7 +182,7 @@ describe('card menu', () => {
     fireEvent.click(await screen.findByRole('menuitem', { name: 'Star 2' }))
     await waitFor(() =>
       expect(api.calls(IPC_CHANNELS.MOCKUP_SET_FAVOURITE)).toEqual([
-        { ids: [1, 2], favourite: true }
+        { ids: [1, 2], favourite: true, from: 'menu' }
       ])
     )
   })
