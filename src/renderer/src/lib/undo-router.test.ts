@@ -154,7 +154,7 @@ describe('the app’s history, through main', () => {
     const ran = vi.fn()
     const { unmount } = renderHook(() => useUndoRan(ran))
     await routeUndo('undo', ipcUndoRoutes)
-    expect(invoke).toHaveBeenLastCalledWith(IPC_CHANNELS.UNDO_RUN, undefined)
+    expect(invoke).toHaveBeenLastCalledWith(IPC_CHANNELS.UNDO_RUN, { via: 'menu' })
     await routeUndo('redo', ipcUndoRoutes)
     expect(invoke).toHaveBeenLastCalledWith(IPC_CHANNELS.REDO_RUN, undefined)
     expect(ran).toHaveBeenCalledTimes(2)

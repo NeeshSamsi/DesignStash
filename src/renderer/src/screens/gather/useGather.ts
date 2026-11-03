@@ -74,7 +74,7 @@ export function useGather() {
     if (!current) return
     if (current.undoEntryId === undefined) return useCopyStore.getState().dismiss()
     const res = await window.api
-      .invoke(IPC_CHANNELS.UNDO_ENTRY, { id: current.undoEntryId })
+      .invoke(IPC_CHANNELS.UNDO_ENTRY, { id: current.undoEntryId, via: 'toast' })
       .catch(() => null)
     if (res?.success && res.data.status === 'blocked') {
       toast({ variant: 'error', message: CHANGED_SINCE })

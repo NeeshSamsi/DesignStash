@@ -84,6 +84,18 @@ export function reportFirstSuggestion(
   })
 }
 
+/**
+ * An undo entry's action as a stable word for telemetry: its name without numbers ("Import of 12
+ * mockups" is `import_of_mockups`). Names are fixed phrases from the app, never the person's words.
+ */
+export function undoKind(label: string): string {
+  return label
+    .replace(/\d+\s+mockups?/gi, 'mockups')
+    .toLowerCase()
+    .replace(/[^a-z]+/g, '_')
+    .replace(/^_+|_+$/g, '')
+}
+
 /** A place in the search results as a range, so the exact position is never sent. */
 export function positionBucket(n: number): string {
   if (n <= 1) return '1'

@@ -259,7 +259,7 @@ describe('Look it over · a stash is one action with its history entry (undo.md)
     history([5])
 
     await menu('undo')
-    expect(calls(IPC_CHANNELS.UNDO_ENTRY)).toEqual([{ id: 5 }])
+    expect(calls(IPC_CHANNELS.UNDO_ENTRY)).toEqual([{ id: 5, via: 'menu' }])
     history([])
     await titleIs('poster 30')
 

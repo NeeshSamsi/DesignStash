@@ -32,9 +32,11 @@ let menus: UndoMenuItems[]
 let editField: Mock<(direction: 'undo' | 'redo') => void>
 let pushed: Mock<(channel: string, payload: unknown) => void>
 const ran: unknown[] = []
+const track = vi.fn()
 
 beforeEach(() => {
   handlers.clear()
+  track.mockClear()
   ran.length = 0
   menus = []
   editField = vi.fn<(direction: 'undo' | 'redo') => void>()
@@ -59,7 +61,12 @@ beforeEach(() => {
     mockups: { getMockup: () => undefined },
     piles: { collectGroupIds: (id: number) => [id] }
   }
-  registerUndoHandlers({ undo, repo, push: pushed } as unknown as HandlerContext)
+  registerUndoHandlers({
+    undo,
+    repo,
+    push: pushed,
+    telemetry: { get: () => ({ track }) }
+  } as unknown as HandlerContext)
 })
 
 afterEach(() => rmSync(dir, { recursive: true, force: true }))
@@ -71,6 +78,38 @@ const trash = (id: number) =>
     redo: { kind: 'trash', payload: { ids: [id], origin: 'import' } },
     targets: [{ kind: 'mockup', id }]
   })!
+
+describe('undo_used telemetry', () => {
+  it('names the kind of action undone and how it was undone, never what it touched', async () => {
+    trash(1)
+    trash(2)
+    await call(IPC_CHANNELS.UNDO_RUN, { via: 'keyboard' })
+    expect(track).toHaveBeenLastCalledWith('undo_used', { kind: 'move_to_trash', via: 'keyboard' })
+    const entry = undo.history.state().entries[0]!.id
+    await call(IPC_CHANNELS.UNDO_ENTRY, { id: entry, via: 'toast' })
+    expect(track).toHaveBeenLastCalledWith('undo_used', { kind: 'move_to_trash', via: 'toast' })
+  })
+
+  it('counts an undo, not a redo, and nothing when there was nothing to undo', async () => {
+    await call(IPC_CHANNELS.UNDO_RUN)
+    trash(1)
+    await call(IPC_CHANNELS.UNDO_RUN)
+    track.mockClear()
+    await call(IPC_CHANNELS.REDO_RUN)
+    expect(track).not.toHaveBeenCalled()
+  })
+
+  it('drops the numbers from an import’s name', async () => {
+    undo.record({
+      label: 'Import of 12 mockups',
+      undo: { kind: 'restore', payload: { ids: [5] } },
+      redo: { kind: 'trash', payload: { ids: [5], origin: 'import' } },
+      targets: [{ kind: 'mockup', id: 5 }]
+    })
+    await call(IPC_CHANNELS.UNDO_RUN)
+    expect(track).toHaveBeenLastCalledWith('undo_used', { kind: 'import_of_mockups' })
+  })
+})
 
 describe('undo handlers', () => {
   it('undo:run and redo:run walk the app history', async () => {

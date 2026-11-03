@@ -523,7 +523,7 @@ function Session({ queue, from, others, onClose, onBackToSort }: SessionProps) {
       const back = stepBack(steps.current)
       if (!back) return
       const { step } = back
-      if (step.kind === 'stash') return void undoEntry(step.entryId)
+      if (step.kind === 'stash') return void undoEntry(step.entryId, 'menu')
       void answerEdit(step.mockupId, undoAnswer(step.action), false).then((ok) => {
         if (ok) steps.current = back.list
       })
