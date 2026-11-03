@@ -83,7 +83,9 @@ describe('starting a copy', () => {
     render(<Harness />)
     fireEvent.click(screen.getByText('add files'))
     await waitFor(() =>
-      expect(api.sent(IPC_CHANNELS.COPY_START)).toEqual([{ paths: ['/a/one.psd', '/a/two.psd'] }])
+      expect(api.sent(IPC_CHANNELS.COPY_START)).toEqual([
+        { paths: ['/a/one.psd', '/a/two.psd'], via: 'add_files' }
+      ])
     )
     expect(await screen.findByText('12 of 40 copied')).toBeTruthy()
   })
@@ -98,7 +100,9 @@ describe('starting a copy', () => {
     render(<Harness />)
     fireEvent.click(screen.getByText('add folder'))
     await waitFor(() =>
-      expect(api.sent(IPC_CHANNELS.COPY_START)).toEqual([{ paths: ['/Users/ada/Client mockups'] }])
+      expect(api.sent(IPC_CHANNELS.COPY_START)).toEqual([
+        { paths: ['/Users/ada/Client mockups'], via: 'add_folder' }
+      ])
     )
   })
 
@@ -483,7 +487,7 @@ describe('drops', () => {
     fire(dragEvent('dragenter', [{ kind: 'file', type: '' }]))
     fire(dragEvent('drop', [{ kind: 'file', type: '' }], [psd, new File([''], 'x.png')]))
     await waitFor(() =>
-      expect(api.sent(IPC_CHANNELS.COPY_START)).toEqual([{ paths: ['/drop/a.psd'] }])
+      expect(api.sent(IPC_CHANNELS.COPY_START)).toEqual([{ paths: ['/drop/a.psd'], via: 'drop' }])
     )
     expect(document.querySelector('[data-ds="DropOverlay"]')).toBeNull()
   })
@@ -499,7 +503,9 @@ describe('drops', () => {
     ]
     fire(drop)
     await waitFor(() =>
-      expect(api.sent(IPC_CHANNELS.COPY_START)).toEqual([{ paths: ['/drop/Device Mockups 2.0'] }])
+      expect(api.sent(IPC_CHANNELS.COPY_START)).toEqual([
+        { paths: ['/drop/Device Mockups 2.0'], via: 'drop' }
+      ])
     )
     expect(toasts.toast).not.toHaveBeenCalled()
   })

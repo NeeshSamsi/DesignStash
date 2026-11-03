@@ -38,7 +38,10 @@ export function registerImportHandlers(ctx: HandlerContext): void {
 
   registerIpcHandler(IPC_CHANNELS.COPY_START, async (args) => {
     // Telemetry: counts only, never paths or file names.
-    telemetry.get().track(TELEMETRY_EVENTS.IMPORT_STARTED, { paths: args.paths.length })
+    telemetry.get().track(TELEMETRY_EVENTS.IMPORT_STARTED, {
+      paths: args.paths.length,
+      ...(args.via ? { via: args.via } : {})
+    })
     return copyQueue.start(args.paths)
   })
   registerIpcHandler(IPC_CHANNELS.COPY_STATUS, async () => ({ haul: await copyQueue.status() }))

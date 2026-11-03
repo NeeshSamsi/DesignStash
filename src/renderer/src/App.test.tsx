@@ -131,7 +131,8 @@ describe('App', () => {
     window.dispatchEvent(drop)
     await waitFor(() =>
       expect(window.api.invoke).toHaveBeenCalledWith(IPC_CHANNELS.COPY_START, {
-        paths: ['/path/to/test.psd']
+        paths: ['/path/to/test.psd'],
+        via: 'add_files'
       })
     )
   })
