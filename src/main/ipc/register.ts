@@ -9,6 +9,24 @@ import {
 import { ZodError } from 'zod'
 import { logger } from '../logger'
 
+type IpcErrorReporter = (err: unknown, channel: string) => void
+
+let errorReporter: IpcErrorReporter | null = null
+
+/** Who hears about a handler that failed. Set once at launch, ahead of the handlers. */
+export function setIpcErrorReporter(reporter: IpcErrorReporter | null): void {
+  errorReporter = reporter
+}
+
+/** A reporter that breaks must not change the reply the window was going to get. */
+function reportFailure(err: unknown, channel: string): void {
+  try {
+    errorReporter?.(err, channel)
+  } catch (reportErr) {
+    logger.warn('[IPC] Could not report a failed handler:', reportErr)
+  }
+}
+
 /**
  * Register a typed IPC handler in the main process.
  * Validates both input (request) and output (response) against the shared zod schemas.
@@ -34,6 +52,8 @@ export function registerIpcHandler<C extends InvokeChannel>(
       const parsedResponse = contract.response.safeParse(result)
       if (!parsedResponse.success) {
         logger.error(`[IPC] Response validation failed for ${channel}:`, parsedResponse.error)
+        // A bug, so it is reported. The details stay in the log: they can quote the reply.
+        reportFailure(new Error('Response validation failed'), channel)
         return {
           success: false,
           error: { code: 'INTERNAL_ERROR', message: 'Response validation failed' }
@@ -43,6 +63,7 @@ export function registerIpcHandler<C extends InvokeChannel>(
       return { success: true, data: parsedResponse.data as IpcResponse<C> }
     } catch (err) {
       logger.error(`[IPC] Error in handler for ${channel}:`, err)
+      reportFailure(err, channel)
       return {
         success: false,
         error: {
