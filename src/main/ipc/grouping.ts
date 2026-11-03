@@ -49,9 +49,16 @@ export function registerGroupingHandlers(ctx: HandlerContext): void {
     )
     countsChanged(ctx)
     // Telemetry: counts only — never group contents.
+    const proposed = new Set(args.suggestedIds ?? [])
+    const kept = args.groups.filter((g) => g.suggested === true).length
     telemetry.get().track(TELEMETRY_EVENTS.GROUP_CONFIRMED, {
       groups: args.groups.length,
-      singletons: args.singletonIds.length
+      singletons: args.singletonIds.length,
+      suggested_kept: kept,
+      // A suggested pile the person changed, merged or took apart.
+      suggested_changed: Math.max(0, proposed.size - kept),
+      made_by_hand: args.groups.filter((g) => !proposed.has(g.id)).length,
+      partial: args.partial === true
     })
     return { confirmed: true, ...undoEntry(ctx.undo.record(record)) }
   })

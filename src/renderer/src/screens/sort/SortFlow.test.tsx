@@ -12,11 +12,13 @@ import {
 import { useShortcutDispatcher } from '@renderer/lib/shortcuts'
 import { toast, stepToast } from '@renderer/stores/toastStore'
 import { runMenuCommand } from '@renderer/lib/menu-commands'
+import { track } from '@renderer/telemetry'
 import { SortFlow } from './SortFlow'
 
 const menuActions = { focusSearch: () => {} }
 
 vi.mock('@renderer/stores/toastStore', () => ({ toast: vi.fn(), stepToast: vi.fn() }))
+vi.mock('@renderer/telemetry', () => ({ track: vi.fn() }))
 
 // dnd-kit's pointer sensor needs real pointer events; drive its callbacks directly instead.
 // Droppables are recorded with whether they sit inside the DndContext: one outside it is never found.
@@ -156,6 +158,7 @@ beforeEach(() => {
   dnd.droppables.length = 0
   vi.mocked(toast).mockClear()
   vi.mocked(stepToast).mockClear()
+  vi.mocked(track).mockClear()
 })
 
 describe('opening the board (S1)', () => {
@@ -663,10 +666,11 @@ describe('leaving', () => {
       {
         batchId: TO_SORT_BOARD,
         groups: [
-          { id: 'phones', memberIds: [1, 2, 3, 4] },
-          { id: 'mugs', memberIds: [5, 6, 7] }
+          { id: 'phones', memberIds: [1, 2, 3, 4], suggested: true },
+          { id: 'mugs', memberIds: [5, 6, 7], suggested: true }
         ],
-        singletonIds: [8, 9, 10]
+        singletonIds: [8, 9, 10],
+        suggestedIds: ['phones', 'mugs']
       }
     ])
     expect(onClose).toHaveBeenCalled()
@@ -705,7 +709,13 @@ describe('leaving', () => {
       fireEvent.click(screen.getByRole('button', { name: 'Look them over' }))
       await waitFor(() => expect(onLookThemOver).toHaveBeenCalled())
       expect(api.calls(IPC_CHANNELS.GROUPING_CONFIRM)).toEqual([
-        { batchId: TO_SORT_BOARD, groups: [{ id: 'phones', memberIds: [2, 3] }], singletonIds: [8] }
+        {
+          batchId: TO_SORT_BOARD,
+          groups: [{ id: 'phones', memberIds: [2, 3], suggested: true }],
+          singletonIds: [8],
+          suggestedIds: ['phones'],
+          partial: true
+        }
       ])
     })
 
@@ -795,5 +805,43 @@ describe('leaving', () => {
     setupApi()
     render(<SortFlow open={false} onClose={vi.fn()} onLookThemOver={vi.fn()} />)
     expect(document.querySelector('[data-ds="FlowModal"]')).toBeNull()
+  })
+})
+
+describe('telemetry', () => {
+  it('sort_opened says how many mockups, how many suggested piles and where it opened from', async () => {
+    setupApi()
+    mount({ from: 'strip' })
+    await ready()
+    expect(track).toHaveBeenCalledWith('sort_opened', {
+      mockups_bucket: '10-49',
+      suggested_piles: 2,
+      from: 'strip'
+    })
+    expect(vi.mocked(track).mock.calls.filter(([e]) => e === 'sort_opened')).toHaveLength(1)
+  })
+
+  it('sort_finished_later counts the piles left on the board', async () => {
+    setupApi()
+    const { onClose } = mount()
+    await ready()
+    fireEvent.click(screen.getByRole('button', { name: 'Finish later' }))
+    fireEvent.click(
+      within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Finish later' })
+    )
+    await waitFor(() => expect(onClose).toHaveBeenCalled())
+    expect(track).toHaveBeenCalledWith('sort_finished_later', { piles: 2 })
+  })
+
+  it('sends no event when saving the board fails', async () => {
+    setupApi({ saveFails: true })
+    mount()
+    await ready()
+    fireEvent.click(screen.getByRole('button', { name: 'Finish later' }))
+    fireEvent.click(
+      within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Finish later' })
+    )
+    await waitFor(() => expect(toast).toHaveBeenCalled())
+    expect(vi.mocked(track).mock.calls.map(([e]) => e)).not.toContain('sort_finished_later')
   })
 })

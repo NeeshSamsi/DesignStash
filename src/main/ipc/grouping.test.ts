@@ -22,6 +22,7 @@ import { registerGroupingHandlers } from './grouping'
 
 let sqlite: Database.Database
 let repo: Repository
+const track = vi.fn()
 
 const call = async <T = unknown>(channel: string, args?: unknown): Promise<IpcResult<T>> =>
   (await handlers.get(channel)!(null, args)) as IpcResult<T>
@@ -40,12 +41,13 @@ const toSort = (n: number, batch = 'b1') =>
 
 beforeEach(() => {
   handlers.clear()
+  track.mockClear()
   const test = createTestDb()
   ;({ sqlite, repo } = test)
   const ctx = {
     repo,
     push: vi.fn(),
-    telemetry: { get: () => ({ track: vi.fn() }) },
+    telemetry: { get: () => ({ track }) },
     ...undoForTests(repo, test.db)
   } as unknown as HandlerContext
   registerGroupingHandlers(ctx)
@@ -238,6 +240,49 @@ describe('grouping propose handler', () => {
       expect(res.data.groups[0]!.members[0]).toMatchObject({
         archiveTitle: 'Apple Watch Ultra Mockup'
       })
+    })
+  })
+})
+
+describe('group_confirmed telemetry', () => {
+  it('counts piles kept as suggested, changed and made by hand', async () => {
+    const [a, b, c, d, e, f, g] = toSort(7) as [number, number, number, number, number, number, number]
+    await call(IPC_CHANNELS.GROUPING_CONFIRM, {
+      batchId: TO_SORT_BOARD,
+      groups: [
+        { id: 'kept', memberIds: [a, b], suggested: true },
+        { id: 'changed', memberIds: [c, d] },
+        { id: 'mine', memberIds: [e, f] }
+      ],
+      singletonIds: [g],
+      // Three were proposed: one stayed, one was changed, one was taken apart.
+      suggestedIds: ['kept', 'changed', 'gone'],
+      partial: true
+    })
+    expect(track).toHaveBeenCalledWith('group_confirmed', {
+      groups: 3,
+      singletons: 1,
+      suggested_kept: 1,
+      suggested_changed: 2,
+      made_by_hand: 1,
+      partial: true
+    })
+  })
+
+  it('reports no suggestions and a whole board when the screen sends none', async () => {
+    const [a, b] = toSort(2) as [number, number]
+    await call(IPC_CHANNELS.GROUPING_CONFIRM, {
+      batchId: TO_SORT_BOARD,
+      groups: [{ id: 'p', memberIds: [a, b] }],
+      singletonIds: []
+    })
+    expect(track).toHaveBeenCalledWith('group_confirmed', {
+      groups: 1,
+      singletons: 0,
+      suggested_kept: 0,
+      suggested_changed: 0,
+      made_by_hand: 1,
+      partial: false
     })
   })
 })

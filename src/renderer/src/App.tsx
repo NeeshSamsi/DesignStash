@@ -5,8 +5,8 @@ import { stashCheckCopy } from './screens/integrity'
 import LibraryPage from './screens/library/LibraryPage'
 import InboxPage from './screens/inboxes/InboxPage'
 import TrashPage from './screens/trash/TrashPage'
-import { SortFlow, type SortScope } from './screens/sort'
-import { LookOverFlow, type LookOverScope } from './screens/look-over'
+import { SortFlow, type SortFrom, type SortScope } from './screens/sort'
+import { LookOverFlow, type LookOverFrom, type LookOverScope } from './screens/look-over'
 import AppShell from './AppShell'
 import DebugMenu from './DebugMenu'
 import { useUiStore } from './stores/uiStore'
@@ -22,9 +22,13 @@ import { GatherDock, useGather, useGatherDrops } from './screens/gather'
 function AppMain() {
   /** What Look it over is open on, or null when it is closed. */
   const [lookOver, setLookOver] = useState<LookOverScope | null>(null)
+  /** Where Look it over was opened from, for telemetry. */
+  const [lookOverFrom, setLookOverFrom] = useState<LookOverFrom>('to_stash')
   const addFlow = lookOver === null ? null : 'approval'
   /** What the Sort board is open on, or null when it is closed. */
   const [sorting, setSorting] = useState<SortScope | null>(null)
+  /** Where the Sort board was opened from, for telemetry. */
+  const [sortFrom, setSortFrom] = useState<SortFrom>('to_sort')
 
   const gather = useGather()
   const drops = useGatherDrops(gather)
@@ -79,8 +83,17 @@ function AppMain() {
   }, [setLibraryStats])
 
   // Sort and Look it over each open on everything waiting, or on just the cards picked.
-  const openSort = (scope: SortScope = { kind: 'all' }) => setSorting(scope)
-  const openLookOver = (scope: LookOverScope = { kind: 'all' }) => setLookOver(scope)
+  const openSort = (scope: SortScope = { kind: 'all' }, from: SortFrom = 'to_sort') => {
+    setSortFrom(from)
+    setSorting(scope)
+  }
+  const openLookOver = (
+    scope: LookOverScope = { kind: 'all' },
+    from: LookOverFrom = scope.kind === 'from' ? 'card' : 'to_stash'
+  ) => {
+    setLookOverFrom(from)
+    setLookOver(scope)
+  }
 
   const handleLookOverClosed = async () => {
     setLookOver(null)
@@ -102,14 +115,14 @@ function AppMain() {
             starredOnly={view === 'starred'}
             onAddFiles={() => void gather.addFiles()}
             onAddFolder={() => void gather.addFolder()}
-            onSortWaiting={() => openSort()}
+            onSortWaiting={() => openSort(undefined, 'strip')}
           />
         )}
         {addFlow === null && view === 'to-sort' && (
           <InboxPage
             key="to_sort"
             stage="to_sort"
-            onSort={openSort}
+            onSort={(scope) => openSort(scope, 'to_sort')}
             onAddFiles={() => void gather.addFiles()}
             onAddFolder={() => void gather.addFolder()}
           />
@@ -118,7 +131,7 @@ function AppMain() {
           <InboxPage
             key="to_stash"
             stage="to_stash"
-            onLookOver={openLookOver}
+            onLookOver={(scope) => openLookOver(scope)}
             onAddFiles={() => void gather.addFiles()}
             onAddFolder={() => void gather.addFolder()}
           />
@@ -128,13 +141,15 @@ function AppMain() {
       <SortFlow
         open={sorting !== null}
         {...(sorting ? { scope: sorting } : {})}
+        from={sortFrom}
         copying={haulOpen}
         onClose={() => setSorting(null)}
-        onLookThemOver={() => openLookOver()}
+        onLookThemOver={() => openLookOver(undefined, 'after_sort')}
       />
       <LookOverFlow
         open={lookOver !== null}
         {...(lookOver ? { scope: lookOver } : {})}
+        from={lookOverFrom}
         onClose={() => void handleLookOverClosed()}
         onBackToSort={() => setLookOver(null)}
       />

@@ -1,6 +1,7 @@
 import { useEffect, useReducer, useRef, useState } from 'react'
 import type { AnswerEditRequest, LookOverItem, LookOverQueue } from '@shared/approval'
 import { IPC_CHANNELS } from '@shared/ipc'
+import { sizeBucket } from '@shared/telemetry'
 import { AiStatus } from '@renderer/components/AiStatus'
 import { Button } from '@renderer/components/Button'
 import { ConfirmDialog } from '@renderer/components/ConfirmDialog'
@@ -17,6 +18,7 @@ import { Tooltip } from '@renderer/components/Tooltip'
 import { useTagVocabulary } from '@renderer/hooks/use-tag-vocabulary'
 import { subscribePush } from '@renderer/lib/subscribe'
 import { useFlowOpen } from '@renderer/stores/copyStore'
+import { track } from '@renderer/telemetry'
 import { toast, undoToast } from '@renderer/stores/toastStore'
 import { useUiStore } from '@renderer/stores/uiStore'
 import { Skeleton } from '@renderer/components/Skeleton'
@@ -86,8 +88,13 @@ import {
   type StepList
 } from './steps'
 
+/** Where Look it over was opened from, for telemetry. */
+export type LookOverFrom = 'to_stash' | 'after_sort' | 'card' | 'strip'
+
 interface LookOverFlowProps {
   open: boolean
+  /** Where it was opened from. Only telemetry reads it. */
+  from?: LookOverFrom
   /** What it opens on: the whole queue (the default), from one card, or only the cards picked. */
   scope?: LookOverScope
   /** Finish later (confirmed), all done, or nothing left to look over. */
@@ -147,7 +154,13 @@ function Skeletons() {
 }
 
 /** Look it over (B3): the haul, one mockup at a time, piles first. Everything in a pile is a draft until Stash pile. */
-export function LookOverFlow({ open, scope = ALL, onClose, onBackToSort }: LookOverFlowProps) {
+export function LookOverFlow({
+  open,
+  scope = ALL,
+  from,
+  onClose,
+  onBackToSort
+}: LookOverFlowProps) {
   const [loaded, setLoaded] = useState<Loaded>({ status: 'loading' })
   const [attempt, setAttempt] = useState(0)
   useFlowOpen(open)
@@ -206,6 +219,7 @@ export function LookOverFlow({ open, scope = ALL, onClose, onBackToSort }: LookO
   return (
     <Session
       queue={queue}
+      from={from}
       others={loaded.status === 'ready' ? loaded.queue.units.length - queue.units.length : 0}
       onClose={onClose}
       {...(onBackToSort ? { onBackToSort } : {})}
@@ -215,13 +229,22 @@ export function LookOverFlow({ open, scope = ALL, onClose, onBackToSort }: LookO
 
 interface SessionProps {
   queue: LookOverQueue
+  from?: LookOverFrom | undefined
   /** Piles and mockups waiting in To stash that this opening leaves out (Look over 3). */
   others: number
   onClose: () => void
   onBackToSort?: () => void
 }
 
-function Session({ queue, others, onClose, onBackToSort }: SessionProps) {
+function Session({ queue, from, others, onClose, onBackToSort }: SessionProps) {
+  useEffect(() => {
+    track('look_over_opened', {
+      units_bucket: sizeBucket(queue.units.length),
+      ...(from ? { from } : {})
+    })
+    // Once per opening: the queue and where it was opened from are fixed for this session.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
   const [flow, setFlow] = useState<FlowState>(() => createFlow(queue))
   const [forms, setForms] = useState<Record<number, Form>>(() =>
     Object.fromEntries(queue.units.flatMap((u) => u.items.map((i) => [i.mockupId, formOf(i)])))
@@ -392,6 +415,7 @@ function Session({ queue, others, onClose, onBackToSort }: SessionProps) {
       }
     })
     dispatch({ type: 'fill-myself', mockupId: id })
+    track('fill_it_myself')
     void window.api
       .invoke(IPC_CHANNELS.LOOK_OVER_FILL_MYSELF, { mockupId: id })
       .then(answered)
@@ -764,6 +788,7 @@ function Session({ queue, others, onClose, onBackToSort }: SessionProps) {
     const waiting = flow.units
       .filter((u) => !flow.stashed.has(u.unitId))
       .reduce((n, u) => n + u.items.length, 0)
+    track('look_over_finished_later', { stashed: stashedCount.current, left: waiting })
     toast(
       stashedCount.current > 0
         ? doneMessage(stashedCount.current, waiting)

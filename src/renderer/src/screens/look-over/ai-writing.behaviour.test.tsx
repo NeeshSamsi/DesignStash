@@ -2,11 +2,13 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { IPC_CHANNELS } from '@shared/ipc'
 import { LookOverFlow } from '@renderer/screens/look-over'
+import { track } from '@renderer/telemetry'
 
 // Behaviour spec for the AI writing in Look it over (design/specs/look-over.md, L6), through the screen.
 
 const toasts = vi.hoisted(() => ({ toast: vi.fn(), undoToast: vi.fn() }))
 vi.mock('@renderer/stores/toastStore', () => toasts)
+vi.mock('@renderer/telemetry', () => ({ track: vi.fn() }))
 
 const ok = (data: unknown) => ({ success: true, data })
 const cover = { path: '/c.png', source: 'embedded', missing: false, width: 1600, height: 1200 }
@@ -98,7 +100,10 @@ async function start() {
   )
 }
 
-beforeEach(() => setup())
+beforeEach(() => {
+  setup()
+  vi.mocked(track).mockClear()
+})
 
 describe('Look it over · AI writing (L6)', () => {
   it('L6.1: opens on “Writing with AI…” with Fill it myself, and every field stays typeable', async () => {
@@ -198,6 +203,7 @@ describe('Look it over · AI writing (L6)', () => {
   it('L6.E1: Fill it myself starts the title from the file name, selected, and empties the rest', async () => {
     await start()
     fireEvent.click(screen.getByRole('button', { name: 'Fill it myself' }))
+    expect(track).toHaveBeenCalledWith('fill_it_myself')
     expect(invoke).toHaveBeenCalledWith(IPC_CHANNELS.LOOK_OVER_FILL_MYSELF, { mockupId: 11 })
     expect(line()?.textContent).toContain(
       'You’re filling this one in. Its variation starts from the file name.'

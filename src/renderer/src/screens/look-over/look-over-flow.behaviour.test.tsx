@@ -3,6 +3,7 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import { IPC_CHANNELS } from '@shared/ipc'
 import { runMenuCommand } from '@renderer/lib/menu-commands'
 import { useUiStore } from '@renderer/stores/uiStore'
+import { track } from '@renderer/telemetry'
 import { LookOverFlow } from '@renderer/screens/look-over'
 
 const menuActions = { focusSearch: () => {} }
@@ -12,6 +13,7 @@ const menuActions = { focusSearch: () => {} }
 
 const toasts = vi.hoisted(() => ({ toast: vi.fn(), undoToast: vi.fn() }))
 vi.mock('@renderer/stores/toastStore', () => toasts)
+vi.mock('@renderer/telemetry', () => ({ track: vi.fn() }))
 
 const ok = (data: unknown) => ({ success: true, data })
 const cover = { path: '/c.png', source: 'embedded', missing: false, width: 1600, height: 1200 }
@@ -84,6 +86,7 @@ const baseField = () => screen.findByRole('textbox', { name: 'Base title' })
 
 beforeEach(() => {
   toasts.toast.mockClear()
+  vi.mocked(track).mockClear()
   useUiStore.setState({ view: 'to-stash' })
 })
 
@@ -278,5 +281,30 @@ describe('Look it over · a stash is one action with its history entry (undo.md)
     await titleIs('poster 30')
     await menu('undo')
     expect(calls(IPC_CHANNELS.UNDO_ENTRY)).toEqual([])
+  })
+})
+
+describe('Look it over · telemetry', () => {
+  it('look_over_opened counts the units as a range and says where it opened from', async () => {
+    setup(queue([single(30), single(31), single(32)]))
+    render(<LookOverFlow open from="to_stash" onClose={vi.fn()} />)
+    await titleField()
+    expect(track).toHaveBeenCalledWith('look_over_opened', { units_bucket: '1-9', from: 'to_stash' })
+    expect(vi.mocked(track).mock.calls.filter(([e]) => e === 'look_over_opened')).toHaveLength(1)
+  })
+
+  it('look_over_finished_later counts what was stashed and what is left', async () => {
+    setup(queue([single(30), single(31), single(32)]))
+    const onClose = vi.fn()
+    render(<LookOverFlow open onClose={onClose} />)
+    await titleField()
+    fireEvent.click(screen.getByRole('button', { name: 'Stash & next' }))
+    await waitFor(async () =>
+      expect(((await titleField()) as HTMLInputElement).value).toBe('poster 31')
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'Finish later' }))
+    fireEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Finish later' }))
+    await waitFor(() => expect(onClose).toHaveBeenCalled())
+    expect(track).toHaveBeenCalledWith('look_over_finished_later', { stashed: 1, left: 2 })
   })
 })

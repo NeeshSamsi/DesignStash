@@ -3,10 +3,13 @@ import { IPC_CHANNELS } from '@shared/ipc'
 import {
   COULDNT_SUGGEST_PILES,
   TO_SORT_BOARD,
+  type GroupingConfirmRequest,
   type GroupMember,
   type SortBoard as SavedBoard
 } from '@shared/grouping'
+import { sizeBucket } from '@shared/telemetry'
 import { mockups } from '@renderer/lib/plural'
+import { track } from '@renderer/telemetry'
 import { finishLaterNote } from '@renderer/lib/count-copy'
 import { ActionBar } from '@renderer/components/ActionBar'
 import { Banner } from '@renderer/components/Banner'
@@ -40,8 +43,13 @@ import type { MenuTarget } from './menu-model'
  */
 export type SortScope = { kind: 'all' } | { kind: 'only'; mockupIds: readonly number[] }
 
+/** Where Sort was opened from, for telemetry. */
+export type SortFrom = 'strip' | 'to_sort' | 'copy_done' | 'menu'
+
 export interface SortFlowProps {
   open: boolean
+  /** Where it was opened from. Only telemetry reads it. */
+  from?: SortFrom
   /** Everything in To sort when left out. */
   scope?: SortScope
   /** A haul is still being copied: the board only has what has arrived so far (S1.E1). */
@@ -67,10 +75,22 @@ const freshPileId = () =>
 
 const boardReducer = makeBoardReducer(freshPileId)
 
-/** The piles to make real: only who is in each, since a confirmed pile is no longer a suggestion. */
-const confirmed = (board: SavedBoard): SavedBoard => ({
+/**
+ * The piles to make real. Each pile still as the app suggested it says so, and the ids of the piles
+ * first suggested travel with it: main turns them into counts for telemetry, nothing more.
+ */
+const confirmed = (
+  board: SavedBoard,
+  telemetry: { suggestedIds: string[]; partial: boolean }
+): GroupingConfirmRequest => ({
   ...board,
-  groups: board.groups.map(({ id, memberIds }) => ({ id, memberIds }))
+  groups: board.groups.map(({ id, memberIds, suggested }) => ({
+    id,
+    memberIds,
+    ...(suggested ? { suggested: true } : {})
+  })),
+  suggestedIds: telemetry.suggestedIds,
+  ...(telemetry.partial ? { partial: true } : {})
 })
 
 function BoardSkeleton() {
@@ -86,6 +106,7 @@ function BoardSkeleton() {
 
 interface SessionProps {
   initial: BoardState
+  from?: SortFrom | undefined
   /** The whole board, when this one holds only the mockups picked: Finish later puts them back in it. */
   whole: SavedBoard | null
   copying: boolean
@@ -94,8 +115,17 @@ interface SessionProps {
 }
 
 /** The board once it has loaded: owns the state, the menu, the shortcuts and the two exits. */
-function SortSession({ initial, whole, copying, onClose, onLookThemOver }: SessionProps) {
+function SortSession({ initial, from, whole, copying, onClose, onLookThemOver }: SessionProps) {
   const [state, setState] = useState(initial)
+  /** The piles the app suggested when the board opened, for the confirm's telemetry counts. */
+  const suggestedIds = useRef(initial.piles.filter((p) => p.suggested).map((p) => p.id))
+  useEffect(() => {
+    track('sort_opened', {
+      mockups_bucket: sizeBucket(Object.keys(initial.tiles).length),
+      suggested_piles: suggestedIds.current.length,
+      ...(from ? { from } : {})
+    })
+  }, [initial, from])
   const latest = useRef(initial)
   const [menu, setMenu] = useState<{ target: MenuTarget; at: { x: number; y: number } } | null>(
     null
@@ -172,6 +202,7 @@ function SortSession({ initial, whole, copying, onClose, onLookThemOver }: Sessi
       toast({ variant: 'error', message: 'Couldn’t save your piles. Try again.' })
       return
     }
+    track('sort_finished_later', { piles: latest.current.piles.length })
     setAsking(false)
     onClose()
   }
@@ -180,7 +211,10 @@ function SortSession({ initial, whole, copying, onClose, onLookThemOver }: Sessi
     setBusy(true)
     const res = await window.api.invoke(
       IPC_CHANNELS.GROUPING_CONFIRM,
-      confirmed(toSortBoard(latest.current, TO_SORT_BOARD))
+      confirmed(toSortBoard(latest.current, TO_SORT_BOARD), {
+        suggestedIds: suggestedIds.current,
+        partial: whole !== null
+      })
     )
     setBusy(false)
     if (!res.success) {
@@ -277,6 +311,7 @@ function SortSession({ initial, whole, copying, onClose, onLookThemOver }: Sessi
 export function SortFlow({
   open,
   scope = ALL,
+  from,
   copying = false,
   onClose,
   onLookThemOver
@@ -287,6 +322,7 @@ export function SortFlow({
     <SortLoader
       key={scope.kind === 'all' ? 'all' : scope.mockupIds.join()}
       scope={scope}
+      from={from}
       copying={copying}
       onClose={onClose}
       onLookThemOver={onLookThemOver}
@@ -296,6 +332,7 @@ export function SortFlow({
 
 function SortLoader({
   scope,
+  from,
   copying,
   onClose,
   onLookThemOver
@@ -356,6 +393,7 @@ function SortLoader({
     return (
       <SortSession
         initial={loaded.board}
+        from={from}
         whole={loaded.whole}
         copying={copying}
         onClose={onClose}
