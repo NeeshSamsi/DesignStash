@@ -9,6 +9,7 @@ import {
 import { HugeiconsIcon } from '@hugeicons/react'
 import { cn } from '@renderer/lib/utils'
 import { Button } from '@renderer/components/Button'
+import { REPORT_THIS, useReportThis } from '@renderer/lib/report-this'
 import { BANNER_DEFAULTS, type BannerContractProps, type BannerTone } from './Banner.types'
 import { bannerIconVariants, bannerVariants } from './Banner.variants'
 
@@ -34,6 +35,7 @@ const ICONS = {
  * Banner — Persistent inline message at the top of a view.
  * Figma: https://www.figma.com/design/fB8PHTrzz89lAQOhXbsHMK/DesignStash?node-id=214-777
  * Neutral card with a 3px left accent in the tone colour; errors are announced, the rest are polite.
+ * An error banner also offers Report this wherever the app can open the feedback dialog.
  */
 export function Banner({
   className,
@@ -45,6 +47,7 @@ export function Banner({
   ...rest
 }: BannerProps) {
   const props = { ...BANNER_DEFAULTS, ...rest }
+  const report = useReportThis(props.title)
   return (
     <div
       data-ds="Banner"
@@ -61,6 +64,11 @@ export function Banner({
         <p className="type-body-sm-medium text-foreground">{props.title}</p>
         <p className="type-caption-xs-regular text-muted-foreground">{props.message}</p>
       </div>
+      {props.tone === 'error' && report && (
+        <Button variant="ghost" size="xs" type="button" onClick={report}>
+          {REPORT_THIS}
+        </Button>
+      )}
       {secondaryLabel && (
         <Button variant="ghost" size="xs" type="button" onClick={onSecondary}>
           {secondaryLabel}

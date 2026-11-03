@@ -9,7 +9,7 @@ export const TOAST_CONTRACT = {
   figmaUrl: 'https://www.figma.com/design/fB8PHTrzz89lAQOhXbsHMK/DesignStash?node-id=213-905',
   section: '2 · Primitives (shadcn)',
   description:
-    'Transient confirmation with optional action (Undo / Open / Retry). Lives in ActivityDock.\nSync 2026-10: done actions (Moved to Trash, Stashed) use the success variant with the check icon. Undo is a hairline outline button (border/subtle, no fill).\nstate=action-disabled (2026-10-28, success only): an older toast whose Undo a newer change to the same mockups, piles, tags or covers blocks. Undo is disabled and the line reads “Changed since. Use ⌘Z”, whatever the description (code: actionDisabled, from the undo:state push).',
+    'Transient confirmation with optional action (Undo / Open / Retry). Lives in ActivityDock.\nSync 2026-10: done actions (Moved to Trash, Stashed) use the success variant with the check icon. Undo is a hairline outline button (border/subtle, no fill).\nstate=action-disabled (2026-10-28, success only): an older toast whose Undo a newer change to the same mockups, piles, tags or covers blocks. Undo is disabled and the line reads “Changed since. Use ⌘Z”, whatever the description (code: actionDisabled, from the undo:state push). Code only: an error toast with no other action offers Report this.',
   code: 'ui/sonner.tsx + stores/toastStore.ts',
   axes: {
     variant: ['neutral', 'success', 'info', 'error']

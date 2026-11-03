@@ -922,47 +922,22 @@ describe('Settings · About', () => {
     expect(screen.getByRole('dialog', { name: 'Open-source licences' })).not.toBeNull()
   })
 
-  it('opens the report dialog, shows what will be sent in full and sends it with the message', async () => {
-    open()
-    goto('About')
-    fireEvent.click(await screen.findByRole('button', { name: 'Report…' }))
-    const dialog = await screen.findByRole('dialog', { name: 'Report a problem' })
-    expect(dialog).not.toBeNull()
-    fireEvent.click(screen.getByRole('button', { name: 'Show all' }))
-    expect((await screen.findByTestId('report-details')).textContent).toContain('[INFO] opened')
-    fireEvent.change(screen.getByRole('textbox', { name: 'What happened' }), {
-      target: { value: 'The import froze' }
-    })
-    fireEvent.click(screen.getByRole('button', { name: 'Send' }))
-    await waitFor(() => expect(toasts.toast).toHaveBeenCalled())
-    expect(invoke).toHaveBeenCalledWith(IPC_CHANNELS.REPORT_COPY, {
-      action: 'send',
-      message: 'The import froze'
-    })
-    expect(toasts.toast.mock.calls[0]![0].message).toBe('Thanks, your report was sent')
-  })
-
-  it('offers Copy report when the report could not be sent', async () => {
+  it('Send feedback opens the feedback dialog from Settings, with the window picture taken first', async () => {
+    useUiStore.setState({ reportOpen: false })
     setup({
-      [IPC_CHANNELS.REPORT_COPY]: (p) => {
-        const action = (p as { action?: string } | undefined)?.action
-        if (action === 'preview') return ok({ copied: false, text: 'Version: 1.0.0' })
-        if (action === 'send') return ok({ copied: false, outcome: 'unavailable' })
-        return ok({ copied: true })
-      }
+      [IPC_CHANNELS.REPORT_CAPTURE]: () => ok({ dataUrl: 'data:image/jpeg;base64,/9j/' })
     })
     open()
     goto('About')
-    fireEvent.click(await screen.findByRole('button', { name: 'Report…' }))
-    await screen.findByRole('dialog', { name: 'Report a problem' })
-    fireEvent.click(screen.getByRole('button', { name: 'Send' }))
-    fireEvent.click(await screen.findByRole('button', { name: 'Copy report' }))
-    await waitFor(() =>
-      expect(invoke).toHaveBeenCalledWith(IPC_CHANNELS.REPORT_COPY, {
-        action: 'copy-full',
-        message: ''
-      })
-    )
+    fireEvent.click(await screen.findByRole('button', { name: 'Send feedback' }))
+    await waitFor(() => expect(useUiStore.getState().reportOpen).toBe(true))
+    expect(useUiStore.getState().reportRequest).toMatchObject({
+      from: 'settings',
+      kind: 'problem',
+      screenshot: 'data:image/jpeg;base64,/9j/'
+    })
+    expect(calls(IPC_CHANNELS.REPORT_CAPTURE)).toHaveLength(1)
+    act(() => useUiStore.getState().closeReport())
   })
 
   it('offers no orange text links', async () => {

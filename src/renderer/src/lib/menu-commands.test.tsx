@@ -52,9 +52,12 @@ describe('runMenuCommand', () => {
     expect(useUiStore.getState().takeUpdateCheck()).toBe(false)
   })
 
-  it('Report a Problem… opens the report dialog over the page, without Settings', () => {
-    runMenuCommand('report-problem', actions())
-    expect(useUiStore.getState()).toMatchObject({ reportOpen: true, settingsOpen: false })
+  it('Send Feedback… opens the feedback dialog over the page, without Settings', async () => {
+    runMenuCommand('send-feedback', actions())
+    await waitFor(() => expect(useUiStore.getState().reportOpen).toBe(true))
+    expect(useUiStore.getState()).toMatchObject({ settingsOpen: false })
+    expect(useUiStore.getState().reportRequest).toMatchObject({ from: 'menu', kind: 'problem' })
+    useUiStore.getState().closeReport()
   })
 
   it('Add Files… and Add Folder… run the gather flow', () => {
@@ -123,7 +126,7 @@ describe('runMenuCommand', () => {
     for (const command of [
       'settings',
       'about',
-      'report-problem',
+      'send-feedback',
       'import-files',
       'view:trash'
     ] as const) {

@@ -119,7 +119,7 @@ export function buildMenuTemplate(deps: MenuDeps): MenuItemConstructorOptions[] 
     {
       role: 'help',
       label: 'Help',
-      submenu: [...guide, command(deps, 'Report a Problem…', 'report-problem')]
+      submenu: [...guide, command(deps, 'Send Feedback…', 'send-feedback')]
     }
   ]
 }

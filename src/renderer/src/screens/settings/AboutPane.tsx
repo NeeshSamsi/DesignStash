@@ -7,18 +7,16 @@ import { DialogFrame, DialogHeading } from '../../lib/dialog-shell'
 import { toast } from '../../stores/toastStore'
 import { useUiStore } from '../../stores/uiStore'
 import { Badge } from '../../components/Badge'
-import { ReportDialog } from './ReportDialog'
 import { formatWhen } from './settings-copy'
 
 type Update = UpdateStatus
 
-/** Settings › About: version, updates, licences and the problem report. */
+/** Settings › About: version, updates, licences and feedback. */
 export function AboutPane() {
   const [version, setVersion] = useState<string | null>(null)
   const [update, setUpdate] = useState<Update | null>(null)
   const [checking, setChecking] = useState(false)
   const [licences, setLicences] = useState<string | null>(null)
-  const [reporting, setReporting] = useState(false)
   const [notesOpen, setNotesOpen] = useState(false)
 
   const status = useCallback(async () => {
@@ -137,9 +135,12 @@ export function AboutPane() {
           controls={secondary('View', () => void viewLicences())}
         />
         <SettingsRow
-          title="Report a problem"
-          value="Tell us what went wrong. You see exactly what is sent first. No files are included."
-          controls={secondary('Report…', () => setReporting(true))}
+          title="Send feedback"
+          value="Report a problem, share an idea or say anything else. You see exactly what is sent first."
+          controls={secondary(
+            'Send feedback',
+            () => void useUiStore.getState().openReport({ from: 'settings' })
+          )}
         />
       </SettingsGroup>
       <DialogFrame
@@ -157,7 +158,6 @@ export function AboutPane() {
           {update?.state === 'available' ? update.notes : ''}
         </pre>
       </DialogFrame>
-      <ReportDialog open={reporting} onClose={() => setReporting(false)} />
       <DialogFrame
         open={licences !== null}
         dataDs="LicencesDialog"

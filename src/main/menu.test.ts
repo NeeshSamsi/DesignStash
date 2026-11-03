@@ -68,7 +68,7 @@ describe('buildMenuTemplate', () => {
     ['View', 'To sort', 'view:to-sort'],
     ['View', 'To stash', 'view:to-stash'],
     ['View', 'Trash', 'view:trash'],
-    ['Help', 'Report a Problem…', 'report-problem']
+    ['Help', 'Send Feedback…', 'send-feedback']
   ] as const)('%s › %s sends %s to the window', (top, label, command) => {
     const { deps, template } = setup()
     click(find(template, top, label))
@@ -152,7 +152,7 @@ describe('buildMenuTemplate', () => {
   it('has no Guide item while there is no guide to open', () => {
     expect(GUIDE_URL).toBeNull()
     const help = setup().template.find((m) => m.label === 'Help')!
-    expect(submenu(help).map((i) => i.label)).toEqual(['Report a Problem…'])
+    expect(submenu(help).map((i) => i.label)).toEqual(['Send Feedback…'])
   })
 
   it('only offers the dev tools in development', () => {

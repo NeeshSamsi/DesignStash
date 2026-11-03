@@ -742,7 +742,7 @@ describe('AppShell and the macOS menu', () => {
     expect(useUiStore.getState().view).toBe('trash')
   })
 
-  it('Help › Report a Problem… opens the report dialog over the page', async () => {
+  it('Help › Send Feedback… opens the report dialog over the page', async () => {
     useUiStore.setState({ reportOpen: false })
     const menu = withMenu()
     render(
@@ -750,8 +750,8 @@ describe('AppShell and the macOS menu', () => {
         <div />
       </AppShell>
     )
-    menu('report-problem')
-    expect(await screen.findByRole('dialog', { name: 'Report a problem' })).not.toBeNull()
+    menu('send-feedback')
+    expect(await screen.findByRole('dialog', { name: 'Send feedback' })).not.toBeNull()
     expect(useUiStore.getState().settingsOpen).toBe(false)
     act(() => useUiStore.getState().closeReport())
   })

@@ -1,5 +1,6 @@
-import { describe, expect, it, vi } from 'vitest'
-import { fireEvent, render, screen } from '@testing-library/react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { useUiStore } from '@renderer/stores/uiStore'
 import { variantMatrix } from '@renderer/design-system/matrix'
 import { ErrorState, type ErrorStateProps } from './ErrorState'
 import { ERROR_STATE_CONTRACT } from './ErrorState.types'
@@ -106,5 +107,40 @@ describe('ErrorState', () => {
       expect(screen.queryByRole('button', { name: 'Close' })).toBeNull()
       unmount()
     }
+  })
+})
+
+describe('Report this', () => {
+  const invoke = vi.fn(async () => ({ success: true, data: { dataUrl: null } }))
+  beforeEach(() => {
+    invoke.mockClear()
+    window.api = { invoke } as unknown as typeof window.api
+    useUiStore.setState({
+      reportHost: true,
+      reportOpen: false,
+      view: 'to-sort',
+      settingsOpen: false
+    })
+  })
+  afterEach(() => useUiStore.setState({ reportHost: false, reportOpen: false }))
+
+  it('page and inline errors both offer it with their own title', async () => {
+    const { rerender } = render(<ErrorState variant="page" title="Couldn’t open this" />)
+    fireEvent.click(screen.getByRole('button', { name: 'Report this' }))
+    await waitFor(() => expect(useUiStore.getState().reportOpen).toBe(true))
+    expect(useUiStore.getState().reportRequest).toMatchObject({
+      from: 'error',
+      kind: 'problem',
+      context: { title: 'Couldn’t open this', screen: 'To sort' }
+    })
+    useUiStore.getState().closeReport()
+    rerender(<ErrorState variant="inline" title="Couldn’t save" />)
+    expect(screen.getAllByRole('button', { name: 'Report this' })).toHaveLength(1)
+  })
+
+  it('is not offered where the app cannot open the feedback dialog', () => {
+    useUiStore.setState({ reportHost: false })
+    render(<ErrorState variant="page" />)
+    expect(screen.queryByRole('button', { name: 'Report this' })).toBeNull()
   })
 })

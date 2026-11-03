@@ -102,6 +102,12 @@ export default function AppShell({
   const closeSettings = useUiStore((s) => s.closeSettings)
   const reportOpen = useUiStore((s) => s.reportOpen)
   const closeReport = useUiStore((s) => s.closeReport)
+  const reportRequest = useUiStore((s) => s.reportRequest)
+  // While the shell hosts the feedback dialog, errors on screen offer "Report this".
+  useEffect(() => {
+    useUiStore.getState().setReportHost(true)
+    return () => useUiStore.getState().setReportHost(false)
+  }, [])
   const modal = useUiStore((s) => s.modal)
   const closeModal = useUiStore((s) => s.closeModal)
   const stats = useLibraryStore((s) => s.stats)
@@ -304,8 +310,8 @@ export default function AppShell({
         onOpenTrash={() => setView('trash')}
         onReview={() => useUiStore.getState().openModal({ kind: 'reconcile' })}
       />
-      {/* Help › Report a Problem… opens this over any page; Settings › About has its own. */}
-      <ReportDialog open={reportOpen} onClose={closeReport} />
+      {/* Help › Send Feedback…, Settings › About and "Report this" open this over any page. */}
+      <ReportDialog open={reportOpen} onClose={closeReport} request={reportRequest} />
     </div>
   )
 }

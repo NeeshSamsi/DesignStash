@@ -1,8 +1,9 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import type { ReactElement } from 'react'
 import { IPC_CHANNELS } from '@shared/ipc'
 import { useUndoRan } from '@renderer/lib/undo-router'
+import { useUiStore } from './uiStore'
 
 const sonner = vi.hoisted(() => ({
   custom: vi.fn(),
@@ -157,3 +158,48 @@ function Listener({ onRan }: { onRan: () => void }) {
   useUndoRan(onRan)
   return null
 }
+
+describe('Report this on error toasts', () => {
+  const invoke = vi.fn(async () => ({ success: true, data: { dataUrl: null } }))
+  beforeEach(() => {
+    sonner.custom.mockReset()
+    sonner.dismiss.mockReset()
+    invoke.mockClear()
+    window.api = { invoke } as unknown as typeof window.api
+    useUiStore.setState({ reportHost: true, reportOpen: false, view: 'trash', settingsOpen: false })
+  })
+  afterEach(() => useUiStore.setState({ reportHost: false, reportOpen: false }))
+
+  it('an error toast with no action offers it, and it prefills the dialog', async () => {
+    toast({ variant: 'error', message: 'Couldn’t empty Trash' })
+    mount()
+    fireEvent.click(screen.getByRole('button', { name: 'Report this' }))
+    await waitFor(() => expect(useUiStore.getState().reportOpen).toBe(true))
+    expect(useUiStore.getState().reportRequest).toMatchObject({
+      from: 'error',
+      kind: 'problem',
+      context: { title: 'Couldn’t empty Trash', screen: 'Trash' }
+    })
+  })
+
+  it('an error toast with its own action keeps just that action', () => {
+    toast({
+      variant: 'error',
+      message: 'Couldn’t import',
+      action: { label: 'Retry', onClick: () => {} }
+    })
+    mount()
+    expect(screen.getByRole('button', { name: 'Retry' })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Report this' })).toBeNull()
+  })
+
+  it('other toasts, and error toasts without a dialog to open, do not offer it', () => {
+    toast({ variant: 'success', message: 'Done' })
+    mount(0)
+    expect(screen.queryByRole('button', { name: 'Report this' })).toBeNull()
+    useUiStore.setState({ reportHost: false })
+    toast({ variant: 'error', message: 'Failed' })
+    mount(1, 'toast-2')
+    expect(screen.queryByRole('button', { name: 'Report this' })).toBeNull()
+  })
+})
