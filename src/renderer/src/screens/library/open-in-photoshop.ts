@@ -1,7 +1,7 @@
 import { IPC_CHANNELS } from '@shared/ipc'
 import type { LibraryItem } from '@shared/library'
 import { toast } from '@renderer/stores/toastStore'
-import { searchContext } from './search-context'
+import { searchContext } from '@renderer/lib/search-context'
 
 /** Where Open in Photoshop was pressed, for telemetry. */
 export type PhotoshopFrom = 'card' | 'details' | 'menu' | 'keyboard' | 'look_over'

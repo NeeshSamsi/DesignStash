@@ -20,7 +20,7 @@ import {
   type DetailForm
 } from './detail-edits'
 import { syncLibrary } from './library-sync'
-import { searchContext } from '../library/search-context'
+import { searchContext } from '@renderer/lib/search-context'
 import { noteEdit, onEditUndo, takeRestored } from './discarded-edit'
 import { useDetailsStore } from '@renderer/stores/detailsStore'
 import { disbandPile } from './pile-actions'

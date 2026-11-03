@@ -1,4 +1,15 @@
 import { create } from 'zustand'
+import { positionBucket, searchContext } from '@renderer/lib/search-context'
+import { track } from '@renderer/telemetry'
+
+/** How the sidebar was asked for, for telemetry. Read once when it opens on a mockup. */
+export type DetailsOrigin = 'card' | 'keyboard' | 'menu'
+let origin: DetailsOrigin = 'card'
+
+/** The screen says how the next mockup in the sidebar was reached (a key, the card menu). */
+export function noteDetailsOrigin(from: DetailsOrigin): void {
+  origin = from
+}
 
 /** What the details sidebar shows: one mockup (or pile), read-only or as fields. */
 export interface DetailsTarget {
@@ -68,6 +79,16 @@ export const useDetailsStore = create<DetailsState>((set, get) => ({
     }
     if (target?.id === id) return
     set({ target: { id, edit: pendingEdit === id }, dirty: false, pendingEdit: null })
+    // Telemetry: how it was reached, and (during a search) the place among the results as a range.
+    const search = searchContext(id)
+    track('details_opened', {
+      from: origin,
+      search_active: search.searchActive,
+      ...(search.resultPosition !== undefined
+        ? { result_position_bucket: positionBucket(search.resultPosition) }
+        : {})
+    })
+    origin = 'card'
   },
 
   requestEdit: (id) => {
