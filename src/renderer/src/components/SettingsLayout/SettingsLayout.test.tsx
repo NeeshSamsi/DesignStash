@@ -53,7 +53,7 @@ describe('SettingsLayout', () => {
     expect(document.querySelectorAll('[data-ds="ModelCard"]')).toHaveLength(3)
     rerender(<SettingsLayout section="about" />)
     expect(screen.getByText('Version 1.0.0 (42)')).not.toBeNull()
-    expect(screen.getByRole('button', { name: 'Copy report' })).not.toBeNull()
+    expect(screen.getByRole('button', { name: 'Send feedback' })).not.toBeNull()
   })
 
   it('puts the usage-data accordion in Privacy, with its switch on', () => {
