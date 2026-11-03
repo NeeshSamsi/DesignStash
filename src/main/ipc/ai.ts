@@ -64,6 +64,10 @@ export function registerAiHandlers(
   const { settings, telemetry, ai, push } = ctx
   const { downloader, activeDownloads } = ai
 
+  /** Telemetry: one of the settings a person can change, and what it became. Names and values only. */
+  const settingChanged = (setting: 'meaning_search' | 'ai_enabled', value: boolean) =>
+    telemetry.get().track(TELEMETRY_EVENTS.SETTING_CHANGED, { setting, value })
+
   // Meaning-search vectors wait for suggestions to finish first.
   ai.embeddings.setBusyCheck(() => inferenceQueueFor(ctx).busy)
 
@@ -161,7 +165,10 @@ export function registerAiHandlers(
       })
       .then(() => {
         // Meaning search catches up on the library now that its model is there.
-        if (isMeaningModel(args.id)) ai.embeddings.backfill()
+        if (isMeaningModel(args.id)) {
+          ai.embeddings.backfill()
+          settingChanged('meaning_search', true)
+        }
         // The active model is there now: what waited for one gets its suggestions (H-2).
         if (args.id === settings.get().activeModelId) modelChanged()
         telemetry.get().track(TELEMETRY_EVENTS.MODEL_DOWNLOAD_FINISHED, {
@@ -237,7 +244,10 @@ export function registerAiHandlers(
     }
     if (deleted && inUse) settings.update({ activeModelId: null })
     // Search goes back to keywords only: the vectors and the server go with the model.
-    if (deleted && isMeaningModel(args.id)) await ai.embeddings.modelRemoved()
+    if (deleted && isMeaningModel(args.id)) {
+      await ai.embeddings.modelRemoved()
+      settingChanged('meaning_search', false)
+    }
     // Set aside until quit, so it's in the undo history: its undo brings it back.
     const entry = deleted ? ctx.undo.record(ctx.undo.modelRecord(args.id, inUse)) : undefined
     return { deleted, inUse: deleted && inUse, undoable: deleted, ...undoEntry(entry) }
@@ -246,7 +256,10 @@ export function registerAiHandlers(
   registerIpcHandler(IPC_CHANNELS.AI_SET_ACTIVE, (args) => {
     // The meaning-search model is not a vision model; it can never be the active one.
     if (args.id && isMeaningModel(args.id)) return { modelId: settings.get().activeModelId }
+    const wasOn = settings.get().activeModelId !== null
     settings.update({ activeModelId: args.id })
+    // Telemetry: AI counts as switched on or off when the active model goes from none to one or back.
+    if (wasOn !== (args.id !== null)) settingChanged('ai_enabled', args.id !== null)
     // A model chosen that can run picks up what waited for one; one that can't leaves it off (H-1, H-2).
     modelChanged()
     // Telemetry: hardware/model tier enum only — never the model id beyond its tier.

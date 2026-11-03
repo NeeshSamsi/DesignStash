@@ -45,6 +45,8 @@ let embeddings: {
 const call = async <T = unknown>(channel: string, args?: unknown): Promise<IpcResult<T>> =>
   (await handlers.get(channel)!(null, args)) as IpcResult<T>
 
+const track = vi.fn()
+
 const install = (id: string, files = ['model.gguf', 'mmproj.gguf']) => {
   mkdirSync(join(modelsDir, id), { recursive: true })
   for (const f of files) writeFileSync(join(modelsDir, id, f), 'xx')
@@ -52,6 +54,7 @@ const install = (id: string, files = ['model.gguf', 'mmproj.gguf']) => {
 
 beforeEach(() => {
   handlers.clear()
+  track.mockClear()
   base = mkdtempSync(join(tmpdir(), 'ds-ai-ipc-'))
   modelsDir = join(base, 'models')
   mkdirSync(modelsDir)
@@ -86,7 +89,7 @@ beforeEach(() => {
       settings,
       push,
       undo,
-      telemetry: { get: () => ({ track: vi.fn() }) },
+      telemetry: { get: () => ({ track }) },
       ai: {
         modelsDir,
         downloader,
@@ -434,6 +437,35 @@ describe('AI_DOWNLOAD_MODEL tracking', () => {
     settle[1]?.()
     await new Promise((r) => setTimeout(r, 0))
     expect(activeDownloads.has(id)).toBe(false)
+  })
+})
+
+describe('setting_changed telemetry', () => {
+  const meaning = 'nomic-embed-v1.5'
+
+  it('ai_enabled follows the active model going from none to one and back, not between models', async () => {
+    await call(IPC_CHANNELS.AI_SET_ACTIVE, { id: 'qwen3-vl-4b' })
+    expect(track).toHaveBeenCalledWith('setting_changed', { setting: 'ai_enabled', value: true })
+    track.mockClear()
+    await call(IPC_CHANNELS.AI_SET_ACTIVE, { id: 'qwen3.5-9b' })
+    expect(track).not.toHaveBeenCalledWith('setting_changed', expect.anything())
+    await call(IPC_CHANNELS.AI_SET_ACTIVE, { id: null })
+    expect(track).toHaveBeenCalledWith('setting_changed', { setting: 'ai_enabled', value: false })
+  })
+
+  it('meaning_search is on when its model finishes downloading and off when it is deleted', async () => {
+    const download = vi
+      .spyOn(ModelDownloader.prototype, 'download')
+      .mockImplementation(async (modelId: string) => {
+        install(modelId, ['model.gguf'])
+      })
+    await call(IPC_CHANNELS.AI_DOWNLOAD_MODEL, { id: meaning })
+    await vi.waitFor(() =>
+      expect(track).toHaveBeenCalledWith('setting_changed', { setting: 'meaning_search', value: true })
+    )
+    await call(IPC_CHANNELS.AI_DELETE_MODEL, { id: meaning })
+    expect(track).toHaveBeenCalledWith('setting_changed', { setting: 'meaning_search', value: false })
+    download.mockRestore()
   })
 })
 

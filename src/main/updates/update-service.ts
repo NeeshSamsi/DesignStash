@@ -100,11 +100,14 @@ export interface GithubUpdateDeps {
   now?: () => Date
   /** Opens a URL in the user's browser (`shell.openExternal`). */
   openExternal: (url: string) => void
+  /** A newer version was found, or was already saved. Called once per version in a launch. */
+  onAnnounce?: (version: string) => void
 }
 
 /** Looks at the project's latest GitHub release and says whether it is newer than this app. */
 export class GithubUpdateService implements UpdateService {
   private failed = false
+  private readonly announced = new Set<string>()
   private readonly now: () => Date
 
   constructor(private readonly deps: GithubUpdateDeps) {
@@ -124,7 +127,7 @@ export class GithubUpdateService implements UpdateService {
   /** The launch check: skipped when the last successful one is under a day old. */
   async checkIfDue(): Promise<UpdateStatus> {
     const last = this.deps.settings.get().updatesCheckedAt
-    if (last && this.now().getTime() - new Date(last).getTime() < DAY_MS) return this.status()
+    if (last && this.now().getTime() - new Date(last).getTime() < DAY_MS) return this.announce()
     return this.check()
   }
 
@@ -140,7 +143,17 @@ export class GithubUpdateService implements UpdateService {
       // Offline, rate limited or an unexpected reply: say so quietly and keep what was known.
       this.failed = true
     }
-    return this.status()
+    return this.announce()
+  }
+
+  /** The status, telling the app once per launch about a version it has not heard of yet. */
+  private announce(): UpdateStatus {
+    const status = this.status()
+    if (status.state === 'available' && !this.announced.has(status.version)) {
+      this.announced.add(status.version)
+      this.deps.onAnnounce?.(status.version)
+    }
+    return status
   }
 
   cancel(): void {}
