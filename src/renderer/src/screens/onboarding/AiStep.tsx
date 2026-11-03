@@ -22,9 +22,18 @@ import { AI_STEP } from './onboarding-copy'
 import { continueInBackground } from './background-download'
 import { useAiSetup } from './useAiSetup'
 
+/** What the step decided, as telemetry's facts about it: switches and ids, never anything typed. */
+export interface AiStepResult {
+  ai_on: boolean
+  model_id: string
+  meaning_search_on: boolean
+  download_started: boolean
+  apple_available: boolean
+}
+
 export interface AiStepProps {
   onBack: () => void
-  onNext: () => void
+  onNext: (result: AiStepResult) => void
 }
 
 const WORKING: readonly AiScreen[] = ['downloading', 'verifying']
@@ -54,11 +63,19 @@ export function AiStep({ onBack, onNext }: AiStepProps) {
   const keepDownloading = () => {
     if (ai.aiOn && working && selected) continueInBackground(selected)
   }
+  const result = (aiOn: boolean): AiStepResult => ({
+    ai_on: aiOn,
+    model_id: aiOn && selected ? selected.id : 'none',
+    meaning_search_on: ai.meaningOn,
+    download_started: ai.downloadStarted,
+    apple_available: ai.models.some((m) => m.builtIn)
+  })
   const leave = async () => {
+    const aiOn = ai.aiOn && screen !== 'unsupported'
     if (ai.aiOn && screen === 'complete') await ai.activate()
     else if (!ai.aiOn) ai.leaveWithoutAi()
     keepDownloading()
-    onNext()
+    onNext(result(aiOn))
   }
   const back = () => {
     keepDownloading()
@@ -67,7 +84,7 @@ export function AiStep({ onBack, onNext }: AiStepProps) {
   const skip = () => {
     ai.setAiOn(false)
     ai.leaveWithoutAi()
-    onNext()
+    onNext(result(false))
   }
 
   const hardware = ai.hardware ? hardwareView(ai.hardware, selected, failure) : null

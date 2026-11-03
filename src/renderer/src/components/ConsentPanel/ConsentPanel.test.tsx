@@ -18,9 +18,9 @@ describe('ConsentPanel', () => {
       const { container } = render(<ConsentPanel />)
       expect(screen.getByText('What we collect')).not.toBeNull()
       expect(screen.getByText('What we never collect')).not.toBeNull()
-      expect(ticks(container)).toHaveLength(3)
+      expect(ticks(container)).toHaveLength(4)
       expect(crosses(container)).toHaveLength(3)
-      expect(screen.getByText('Crash reports')).not.toBeNull()
+      expect(screen.getByText('Crashes and errors')).not.toBeNull()
       expect(screen.getByText('Anything that identifies you')).not.toBeNull()
     })
 
@@ -62,7 +62,7 @@ describe('ConsentPanel', () => {
       const { container } = render(<ConsentPanel mode="accordion" enabled />)
       const toggle = screen.getByRole('switch', { name: 'Share anonymous usage data' })
       expect(toggle.getAttribute('aria-checked')).toBe('true')
-      expect(ticks(container)).toHaveLength(3)
+      expect(ticks(container)).toHaveLength(4)
       expect(crosses(container)).toHaveLength(3)
       expect(screen.queryByRole('button', { name: 'Share usage data' })).toBeNull()
     })
@@ -72,7 +72,7 @@ describe('ConsentPanel', () => {
       expect(screen.getByRole('switch').getAttribute('aria-checked')).toBe('false')
       expect(screen.getByText('What we collect')).not.toBeNull()
       expect(screen.getByText('What we never collect')).not.toBeNull()
-      expect(ticks(container)).toHaveLength(3)
+      expect(ticks(container)).toHaveLength(4)
       expect(screen.getByText(/Sharing is off, so none of this is sent/)).not.toBeNull()
       expect(container.querySelector('[data-ds="ConsentPanel"]')?.getAttribute('data-state')).toBe(
         'off'

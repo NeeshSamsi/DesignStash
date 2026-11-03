@@ -791,11 +791,17 @@ describe('Settings · Privacy', () => {
     // What is collected stays on show, switch on or off.
     expect(screen.getByText('What we collect')).not.toBeNull()
     await waitFor(() =>
-      expect(invoke).toHaveBeenCalledWith(IPC_CHANNELS.TELEMETRY_SET_CONSENT, { enabled: false })
+      expect(invoke).toHaveBeenCalledWith(IPC_CHANNELS.TELEMETRY_SET_CONSENT, {
+        enabled: false,
+        where: 'settings'
+      })
     )
     fireEvent.click(screen.getByRole('switch', { name: 'Share anonymous usage data' }))
     await waitFor(() =>
-      expect(invoke).toHaveBeenCalledWith(IPC_CHANNELS.TELEMETRY_SET_CONSENT, { enabled: true })
+      expect(invoke).toHaveBeenCalledWith(IPC_CHANNELS.TELEMETRY_SET_CONSENT, {
+        enabled: true,
+        where: 'settings'
+      })
     )
     expect(screen.getByText('What we never collect')).not.toBeNull()
   })

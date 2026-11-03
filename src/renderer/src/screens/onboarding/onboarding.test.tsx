@@ -1,12 +1,14 @@
-import { describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { IPC_CHANNELS } from '@shared/ipc'
 import type { AiModelInfo } from '@shared/ipc/ai'
+import { track } from '@renderer/telemetry'
 import { OnboardingFlow, type OnboardingPage } from './OnboardingFlow'
 import { installApi, ok } from './test-api'
 
 const toasts = vi.hoisted(() => ({ toast: vi.fn(), undoToast: vi.fn() }))
 vi.mock('@renderer/stores/toastStore', () => toasts)
+vi.mock('@renderer/telemetry', () => ({ track: vi.fn() }))
 
 const model = (id: string, over: Partial<AiModelInfo> = {}): AiModelInfo => ({
   id,
@@ -112,7 +114,10 @@ describe('meaning search in AI setup', () => {
     fireEvent.click(btn('Download 2.2 GB'))
     await waitFor(() =>
       expect(api.sent(IPC_CHANNELS.AI_DOWNLOAD_MODEL)).toEqual(
-        expect.arrayContaining([{ id: 'a', from: 'onboarding' }, { id: MEANING, from: 'onboarding' }])
+        expect.arrayContaining([
+          { id: 'a', from: 'onboarding' },
+          { id: MEANING, from: 'onboarding' }
+        ])
       )
     )
     api.push(IPC_CHANNELS.AI_DOWNLOAD_PROGRESS, progress('downloading', 54_000_000))
@@ -130,7 +135,9 @@ describe('meaning search in AI setup', () => {
     await screen.findByText('Model a')
     fireEvent.click(meaningSwitch())
     fireEvent.click(btn('Download 2.1 GB'))
-    await waitFor(() => expect(api.sent(IPC_CHANNELS.AI_DOWNLOAD_MODEL)).toEqual([{ id: 'a', from: 'onboarding' }]))
+    await waitFor(() =>
+      expect(api.sent(IPC_CHANNELS.AI_DOWNLOAD_MODEL)).toEqual([{ id: 'a', from: 'onboarding' }])
+    )
   })
 
   it('already there, it reads Ready, adds nothing to the total and does not download again', async () => {
@@ -140,7 +147,9 @@ describe('meaning search in AI setup', () => {
     expect(within(card()).getByText('Ready')).toBeTruthy()
     expect((meaningSwitch() as HTMLButtonElement).disabled).toBe(true)
     fireEvent.click(btn('Download 2.1 GB'))
-    await waitFor(() => expect(api.sent(IPC_CHANNELS.AI_DOWNLOAD_MODEL)).toEqual([{ id: 'a', from: 'onboarding' }]))
+    await waitFor(() =>
+      expect(api.sent(IPC_CHANNELS.AI_DOWNLOAD_MODEL)).toEqual([{ id: 'a', from: 'onboarding' }])
+    )
   })
 
   it('says where to try again when it fails, and leaves the vision model alone', async () => {
@@ -163,7 +172,11 @@ describe('meaning search in AI setup', () => {
     expect(card()).toBeTruthy()
     expect(btn('Continue')).toBeTruthy()
     fireEvent.click(btn('Continue'))
-    await waitFor(() => expect(api.sent(IPC_CHANNELS.AI_DOWNLOAD_MODEL)).toEqual([{ id: MEANING, from: 'onboarding' }]))
+    await waitFor(() =>
+      expect(api.sent(IPC_CHANNELS.AI_DOWNLOAD_MODEL)).toEqual([
+        { id: MEANING, from: 'onboarding' }
+      ])
+    )
     expect(api.sent(IPC_CHANNELS.AI_SET_ACTIVE)).toEqual([])
     expect(onComplete).not.toHaveBeenCalled()
   })
@@ -173,7 +186,11 @@ describe('meaning search in AI setup', () => {
     mount('ai')
     await screen.findByText('Model a')
     fireEvent.click(screen.getAllByRole('button', { name: 'Skip AI' })[0]!)
-    await waitFor(() => expect(api.sent(IPC_CHANNELS.AI_DOWNLOAD_MODEL)).toEqual([{ id: MEANING, from: 'onboarding' }]))
+    await waitFor(() =>
+      expect(api.sent(IPC_CHANNELS.AI_DOWNLOAD_MODEL)).toEqual([
+        { id: MEANING, from: 'onboarding' }
+      ])
+    )
   })
 
   it('with both switched off, nothing downloads', async () => {
@@ -360,7 +377,9 @@ describe('AI setup', () => {
     mount('ai')
     await screen.findByText('Model a')
     fireEvent.click(btn('Download 2.1 GB'))
-    await waitFor(() => expect(api.sent(IPC_CHANNELS.AI_DOWNLOAD_MODEL)).toEqual([{ id: 'a', from: 'onboarding' }]))
+    await waitFor(() =>
+      expect(api.sent(IPC_CHANNELS.AI_DOWNLOAD_MODEL)).toEqual([{ id: 'a', from: 'onboarding' }])
+    )
 
     api.push(IPC_CHANNELS.AI_DOWNLOAD_PROGRESS, {
       modelId: 'a',
@@ -561,7 +580,9 @@ describe('AI setup', () => {
     expect(dialog.textContent).toContain('Pick up where you left off?')
     expect(dialog.textContent).toContain('You got 860 MB of 2.1 GB before DesignStash closed.')
     fireEvent.click(btn('Resume'))
-    await waitFor(() => expect(api.sent(IPC_CHANNELS.AI_DOWNLOAD_MODEL)).toEqual([{ id: 'a', from: 'onboarding' }]))
+    await waitFor(() =>
+      expect(api.sent(IPC_CHANNELS.AI_DOWNLOAD_MODEL)).toEqual([{ id: 'a', from: 'onboarding' }])
+    )
   })
 
   it('Start over discards the partial download', async () => {
@@ -584,11 +605,15 @@ describe('privacy and finish', () => {
     mount('privacy')
     expect(screen.getByText('What we never collect')).toBeTruthy()
     expect(
-      screen.getByRole('switch', { name: 'Share anonymous usage data' }).getAttribute('aria-checked')
+      screen
+        .getByRole('switch', { name: 'Share anonymous usage data' })
+        .getAttribute('aria-checked')
     ).toBe('true')
     fireEvent.click(btn('Continue'))
     await waitFor(() =>
-      expect(api.sent(IPC_CHANNELS.TELEMETRY_SET_CONSENT)).toEqual([{ enabled: true }])
+      expect(api.sent(IPC_CHANNELS.TELEMETRY_SET_CONSENT)).toEqual([
+        { enabled: true, where: 'onboarding' }
+      ])
     )
     expect(await screen.findByRole('heading', { name: 'Your stash is ready!' })).toBeTruthy()
   })
@@ -599,7 +624,9 @@ describe('privacy and finish', () => {
     fireEvent.click(screen.getByRole('switch', { name: 'Share anonymous usage data' }))
     fireEvent.click(btn('Continue'))
     await waitFor(() =>
-      expect(api.sent(IPC_CHANNELS.TELEMETRY_SET_CONSENT)).toEqual([{ enabled: false }])
+      expect(api.sent(IPC_CHANNELS.TELEMETRY_SET_CONSENT)).toEqual([
+        { enabled: false, where: 'onboarding' }
+      ])
     )
   })
 
@@ -659,5 +686,146 @@ describe('privacy and finish', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Open My Stash' }))
     await waitFor(() => expect(api.sent(IPC_CHANNELS.APP_RELAUNCH)).toHaveLength(1))
     expect(onComplete).not.toHaveBeenCalled()
+  })
+})
+
+describe('onboarding telemetry', () => {
+  const steps = () =>
+    vi
+      .mocked(track)
+      .mock.calls.filter(([event]) => event === 'onboarding_step_completed')
+      .map(([, props]) => props)
+
+  beforeEach(() => vi.mocked(track).mockClear())
+
+  it('the welcome page says it will send anonymous usage data and that it can be switched off', () => {
+    installApi(base())
+    mount('welcome')
+    expect(
+      screen.getByText(
+        'Anonymous usage data is on to help improve DesignStash. You can switch it off in a moment.'
+      )
+    ).toBeTruthy()
+  })
+
+  it('welcome counts when Get started is pressed', () => {
+    installApi(base())
+    mount('welcome')
+    expect(steps()).toEqual([])
+    fireEvent.click(btn('Get started'))
+    expect(steps()).toEqual([{ step: 'welcome', rerun: false }])
+  })
+
+  it('stash says whether the folder is a custom one and whether it already held a stash', async () => {
+    installApi(base())
+    mount('stash')
+    await screen.findByText(/DesignStash/)
+    fireEvent.click(btn('Continue'))
+    await waitFor(() =>
+      expect(steps()).toEqual([
+        { step: 'stash', rerun: true, custom_location: false, existing_library: false }
+      ])
+    )
+  })
+
+  it('stash reports a folder that already held a stash, once the person says to use it', async () => {
+    installApi(
+      base({
+        [IPC_CHANNELS.DIALOG_SELECT_DIRECTORY]: () => ok({ path: '/Users/ada/Old stash' }),
+        [IPC_CHANNELS.BOOT_CHECK_FOLDER]: () =>
+          ok({ state: 'ok', hasLibrary: true, mockupCount: 4 }),
+        [IPC_CHANNELS.SETTINGS_SET_LIBRARY_ROOT]: () => ok({ libraryRoot: '/Users/ada/Old stash' })
+      })
+    )
+    mount('stash')
+    await screen.findByText(/DesignStash/)
+    fireEvent.click(screen.getByRole('button', { name: /Choose|Change/ }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Use this stash' }))
+    fireEvent.click(btn('Continue'))
+    await waitFor(() =>
+      expect(steps()).toEqual([
+        { step: 'stash', rerun: true, custom_location: true, existing_library: true }
+      ])
+    )
+    expect(JSON.stringify(vi.mocked(track).mock.calls)).not.toContain('Old stash')
+  })
+
+  it('ai with Skip AI says it was off, with no model and no download', async () => {
+    installApi(base())
+    mount('ai')
+    await screen.findByText('Model a')
+    fireEvent.click(btn('Skip AI'))
+    await screen.findByRole('heading', { name: 'Your privacy' })
+    expect(steps()).toEqual([
+      {
+        step: 'ai',
+        rerun: true,
+        ai_on: false,
+        model_id: 'none',
+        meaning_search_on: true,
+        download_started: false,
+        apple_available: false
+      }
+    ])
+  })
+
+  it('ai reports the model picked, that its download started here, and that Apple’s model was offered', async () => {
+    const apple = model('apple', {
+      name: 'Apple’s on-device model',
+      builtIn: true,
+      installed: true
+    })
+    const api = installApi(
+      base({
+        [IPC_CHANNELS.AI_LIST_MODELS]: () =>
+          ok({ models: [model('a'), model('b'), apple], legacy: [] }),
+        [IPC_CHANNELS.AI_DOWNLOAD_MODEL]: () => ok({ started: true })
+      })
+    )
+    mount('ai')
+    await screen.findByText('Model a')
+    fireEvent.click(btn(/^Download/))
+    await waitFor(() => expect(api.sent(IPC_CHANNELS.AI_DOWNLOAD_MODEL).length).toBeGreaterThan(0))
+    api.push(IPC_CHANNELS.AI_DOWNLOAD_PROGRESS, {
+      modelId: 'a',
+      receivedBytes: 2_100_000_000,
+      totalBytes: 2_100_000_000,
+      phase: 'done'
+    })
+    fireEvent.click(await screen.findByRole('button', { name: 'Continue' }))
+    await waitFor(() =>
+      expect(steps()).toEqual([
+        {
+          step: 'ai',
+          rerun: true,
+          ai_on: true,
+          model_id: 'a',
+          meaning_search_on: true,
+          download_started: true,
+          apple_available: true
+        }
+      ])
+    )
+  })
+
+  it('privacy counts the step after the choice is saved, and done counts the end', async () => {
+    installApi(base())
+    const onComplete = mount('privacy')
+    fireEvent.click(btn('Continue'))
+    await screen.findByRole('heading', { name: 'Your stash is ready!' })
+    expect(steps()).toEqual([{ step: 'privacy', rerun: true }])
+    fireEvent.click(btn('Open My Stash'))
+    expect(steps()).toEqual([
+      { step: 'privacy', rerun: true },
+      { step: 'done', rerun: true }
+    ])
+    expect(onComplete).toHaveBeenCalledTimes(1)
+  })
+
+  it('a first run is not a rerun', async () => {
+    installApi(base())
+    mount('welcome')
+    fireEvent.click(btn('Get started'))
+    expect(steps()).toEqual([{ step: 'welcome', rerun: false }])
   })
 })

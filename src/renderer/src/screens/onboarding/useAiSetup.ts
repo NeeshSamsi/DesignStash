@@ -22,6 +22,8 @@ export interface AiSetup {
   event: AiDownloadProgress | null
   /** An earlier launch left a partial download: offer to pick it up. */
   partial: AiModelInfo | null
+  /** The person started a model download on this step (for telemetry). */
+  downloadStarted: boolean
   setAiOn: (on: boolean) => void
   select: (id: string) => void
   reload: () => Promise<void>
@@ -53,6 +55,7 @@ export function useAiSetup(): AiSetup {
   const [meaningOn, setMeaningOn] = useState(true)
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [partial, setPartial] = useState<AiModelInfo | null>(null)
+  const [downloadStarted, setDownloadStarted] = useState(false)
   const chosen = useRef(false)
 
   // The first catalogue to arrive sets the default pick and offers a partial download.
@@ -92,6 +95,7 @@ export function useAiSetup(): AiSetup {
       if (!target) return
       setSelectedId(target)
       setPartial(null)
+      setDownloadStarted(true)
       stopBackground()
       void startMeaning()
       setEvent(target, { modelId: target, receivedBytes: 0, totalBytes: 0, phase: 'downloading' })
@@ -149,6 +153,7 @@ export function useAiSetup(): AiSetup {
     selectedId,
     event,
     partial,
+    downloadStarted,
     setAiOn,
     select: setSelectedId,
     reload,

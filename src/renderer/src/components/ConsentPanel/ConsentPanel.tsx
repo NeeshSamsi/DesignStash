@@ -35,8 +35,9 @@ export interface ConsentPanelProps
 
 const COLLECT = [
   'App and macOS version',
-  'Which features are used (counts)',
-  'Crash reports'
+  'Your Mac’s chip and memory',
+  'Features used',
+  'Crashes and errors'
 ] as const
 const NEVER = [
   'Your files, file names or images',

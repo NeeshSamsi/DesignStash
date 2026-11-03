@@ -14,7 +14,7 @@ export function PrivacyPane() {
 
   const change = (next: boolean) => {
     setEnabled(next)
-    void window.api.invoke(IPC_CHANNELS.TELEMETRY_SET_CONSENT, { enabled: next }).then((res) => {
+    void window.api.invoke(IPC_CHANNELS.TELEMETRY_SET_CONSENT, { enabled: next, where: 'settings' }).then((res) => {
       if (!res.success) setEnabled(!next)
     })
   }
