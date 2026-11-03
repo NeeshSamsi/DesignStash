@@ -9,7 +9,7 @@ export const ERROR_STATE_CONTRACT = {
   figmaUrl: 'https://www.figma.com/design/fB8PHTrzz89lAQOhXbsHMK/DesignStash?node-id=214-666',
   section: '4 · Feedback & states',
   description:
-    'What failed, why, and what to do; every IPC {code, message} surfaces here or in a Toast. inline matches Banner: neutral surface-2 card, border/subtle, 3px left accent in border/error (no tinted fill). Code only: Report this sits left of the actions and opens the feedback dialog with this error filled in.',
+    'What failed, why, and what to do; every IPC {code, message} surfaces here or in a Toast. inline matches Banner: neutral surface-2 card, border/subtle, 3px left accent in border/error (no tinted fill). Report this (show-report in Figma; in code, wherever the app shell can open the dialog) sits left of the actions and opens the feedback dialog with this error filled in.',
   code: 'components/ErrorState/ErrorState.tsx',
   axes: {
     variant: ['inline', 'page', 'full-window']

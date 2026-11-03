@@ -9,7 +9,7 @@ export const BANNER_CONTRACT = {
   figmaUrl: 'https://www.figma.com/design/fB8PHTrzz89lAQOhXbsHMK/DesignStash?node-id=214-777',
   section: '4 · Feedback & states',
   description:
-    'Persistent inline message at the top of a view. Code only: an error banner also offers Report this (opens the feedback dialog with Problem picked and the error and screen filled in).',
+    'Persistent inline message at the top of a view. An error banner also offers Report this (show-report in Figma; in code, wherever the app shell can open the dialog), opening the feedback dialog with Problem picked and the error and screen filled in.',
   code: 'components/Banner/Banner.tsx',
   axes: {
     tone: ['info', 'warning', 'error', 'success']
