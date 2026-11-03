@@ -55,7 +55,8 @@ export function TagsPane() {
         change.categoryLabel === undefined
           ? `There’s already a category called “${change.label}”`
           : `“${change.label}” is already a tag in ${change.categoryLabel}`,
-      description
+      description,
+      report: false
     })
     throw new Error('That name is taken')
   }

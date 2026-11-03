@@ -26,6 +26,7 @@ export function useGatherDrops(gather: ReturnType<typeof useGather>) {
       toast({
         variant: 'error',
         message: rejectedTitle(count),
+        report: false,
         description: 'DesignStash only takes .psd, .psb and .zip files, so there’s nothing to add.'
       })
   })

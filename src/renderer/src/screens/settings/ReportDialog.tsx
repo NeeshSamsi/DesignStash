@@ -129,7 +129,8 @@ function ReportForm({ sending, setSending, onClose, request }: ReportFormProps) 
       toast({
         variant: 'error',
         message: 'Couldn’t copy the report',
-        description: 'Try again in a moment.'
+        description: 'Try again in a moment.',
+        report: false
       })
     }
   }

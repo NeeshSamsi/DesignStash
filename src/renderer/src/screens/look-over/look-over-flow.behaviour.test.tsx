@@ -227,6 +227,26 @@ describe('Look it over · a top edit that reached its variants', () => {
   })
 })
 
+describe('Look it over · a refused stash is an answer, not a failure', () => {
+  it.each([
+    ['no-cover', 'Add a cover to stash it'],
+    ['not-ready', 'A draft isn’t ready yet']
+  ])('%s toasts %s without offering Report this', async (reason, message) => {
+    setup(queue([single(30)]), {
+      [IPC_CHANNELS.MOCKUP_STASH]: () => ok({ ok: false, reason, mockupIds: [30] })
+    })
+    render(<LookOverFlow open onClose={vi.fn()} />)
+    await titleField()
+    fireEvent.click(screen.getByRole('button', { name: 'Stash' }))
+    await waitFor(() => expect(toasts.toast).toHaveBeenCalled())
+    expect(toasts.toast.mock.calls[0]![0]).toMatchObject({
+      variant: 'error',
+      message,
+      report: false
+    })
+  })
+})
+
 describe('Look it over · a stash is one action with its history entry (undo.md)', () => {
   const stashWithEntry = {
     [IPC_CHANNELS.MOCKUP_STASH]: (p: unknown) =>

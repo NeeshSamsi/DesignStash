@@ -203,7 +203,11 @@ export function useStashCheck(opts: {
         }
         if (res.data.outcome === 'relinked') toast({ variant: 'success', message: copy.relinked })
         else if (res.data.outcome !== 'cancelled') {
-          toast({ variant: 'error', message: copy.relink[res.data.outcome] })
+          toast({
+            variant: 'error',
+            message: copy.relink[res.data.outcome],
+            report: res.data.outcome === 'failed'
+          })
         }
         return res.data.outcome
       })

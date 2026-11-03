@@ -155,13 +155,15 @@ describe('stash check modal', () => {
   })
 
   it.each([
-    ['not-psd', 'That isn’t a PSD. Pick a PSD file.'],
-    ['already-in-stash', 'That PSD is already in your stash.'],
-    ['failed', 'Couldn’t relink that. Try again.']
-  ])('Relink %s says why in plain words and keeps the row', async (outcome, message) => {
+    ['not-psd', 'That isn’t a PSD. Pick a PSD file.', false],
+    ['already-in-stash', 'That PSD is already in your stash.', false],
+    ['failed', 'Couldn’t relink that. Try again.', true]
+  ])('Relink %s says why in plain words and keeps the row', async (outcome, message, report) => {
     open({ [IPC_CHANNELS.INTEGRITY_RELINK]: () => ok({ outcome }) })
     fireEvent.click(button('Relink…'))
-    await waitFor(() => expect(toasts.toast).toHaveBeenCalledWith({ variant: 'error', message }))
+    await waitFor(() =>
+      expect(toasts.toast).toHaveBeenCalledWith({ variant: 'error', message, report })
+    )
     expect(screen.getByText('Glass iPhone 14')).toBeTruthy()
   })
 

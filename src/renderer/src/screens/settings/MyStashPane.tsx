@@ -11,7 +11,12 @@ import { toast } from '../../stores/toastStore'
 import { Badge } from '../../components/Badge'
 import { friendlyPath, shortPath } from '../onboarding/onboarding-copy'
 import { mockups } from '../../lib/plural'
-import { formatBytes, stashCheckView, stashFailureCopy } from './settings-copy'
+import {
+  formatBytes,
+  stashCheckView,
+  stashFailureCopy,
+  stashFailureReportable
+} from './settings-copy'
 
 interface Props {
   /** Opens the Trash page and closes Settings. */
@@ -80,7 +85,9 @@ export function MyStashPane({ onOpenTrash, onReview }: Props) {
     if (!res.success || !res.data.path) return
     const path = res.data.path
     // Use as is only opens a stash that is already there; anywhere else takes a move.
-    const check = await window.api.invoke(IPC_CHANNELS.BOOT_CHECK_FOLDER, { path }).catch(() => null)
+    const check = await window.api
+      .invoke(IPC_CHANNELS.BOOT_CHECK_FOLDER, { path })
+      .catch(() => null)
     setPicked({ path, holdsStash: check?.success === true && check.data.hasLibrary })
   }
 
@@ -95,8 +102,14 @@ export function MyStashPane({ onOpenTrash, onReview }: Props) {
       setRestart(true)
       setInfo((current) => (current ? { ...current, restartRequired: true } : current))
     } else {
-      const copy = stashFailureCopy(res?.success && !res.data.ok ? res.data.reason : 'failed')
-      toast({ variant: 'error', message: copy.title, description: copy.description })
+      const reason = res?.success && !res.data.ok ? res.data.reason : 'failed'
+      const copy = stashFailureCopy(reason)
+      toast({
+        variant: 'error',
+        message: copy.title,
+        description: copy.description,
+        report: stashFailureReportable(reason)
+      })
     }
   }
 
@@ -134,9 +147,7 @@ export function MyStashPane({ onOpenTrash, onReview }: Props) {
     }
   }
 
-  const what = info
-    ? `${mockups(info.count)} (${formatBytes(info.bytes)})`
-    : 'every PSD and cover'
+  const what = info ? `${mockups(info.count)} (${formatBytes(info.bytes)})` : 'every PSD and cover'
 
   const view = check ? stashCheckView(check) : null
   const secondary = (

@@ -20,6 +20,11 @@ export interface ToastOptions {
   message: string
   description?: string
   action?: ToastAction
+  /**
+   * An error toast with no action of its own offers Report this. Set false for an error that
+   * isn't a failure: something the person can fix themselves, or an expected refusal. Default true.
+   */
+  report?: boolean
   /** The app-history entry its Undo acts on: the toast follows whether that's still allowed. */
   entryId?: number | undefined
 }
@@ -68,7 +73,7 @@ function show(options: ToastOptions) {
   // An error with nothing else to offer lets the person report it.
   const action =
     options.action ??
-    (variant === 'error' && useUiStore.getState().reportHost
+    (variant === 'error' && options.report !== false && useUiStore.getState().reportHost
       ? { label: REPORT_THIS, onClick: () => reportThis(message) }
       : undefined)
   return sonnerToast.custom(

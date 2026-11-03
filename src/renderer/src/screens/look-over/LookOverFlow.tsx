@@ -722,7 +722,12 @@ function Session({ queue, from, others, onClose, onBackToSort }: SessionProps) {
     }
     if (!res.data.ok) {
       const copy = stashRefusal(res.data.reason)
-      toast({ variant: 'error', message: copy.title, description: copy.description })
+      toast({
+        variant: 'error',
+        message: copy.title,
+        description: copy.description,
+        report: false
+      })
       const first = unit.items.findIndex(
         (i) => res.data.ok === false && res.data.mockupIds.includes(i.mockupId)
       )

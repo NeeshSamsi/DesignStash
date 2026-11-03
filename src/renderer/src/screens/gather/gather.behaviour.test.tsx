@@ -285,7 +285,8 @@ describe('the widget', () => {
     await waitFor(() =>
       expect(toasts.toast).toHaveBeenCalledWith({
         variant: 'error',
-        message: 'Changed since. Use ⌘Z'
+        message: 'Changed since. Use ⌘Z',
+        report: false
       })
     )
     expect(screen.getByText(/Copying stopped/)).toBeTruthy()

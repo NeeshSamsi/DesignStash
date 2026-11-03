@@ -198,6 +198,15 @@ describe('Report this on error toasts', () => {
     expect(screen.queryByRole('button', { name: 'Report this' })).toBeNull()
   })
 
+  it('an error toast with report: false has no action; without it, it has Report this', () => {
+    toast({ variant: 'error', message: 'Add a cover to stash it', report: false })
+    toast({ variant: 'error', message: 'Couldn’t stash that' })
+    mount(0)
+    expect(screen.queryByRole('button', { name: 'Report this' })).toBeNull()
+    mount(1, 'toast-2')
+    expect(screen.getAllByRole('button', { name: 'Report this' })).toHaveLength(1)
+  })
+
   it('other toasts, and error toasts without a dialog to open, do not offer it', () => {
     toast({ variant: 'success', message: 'Done' })
     mount(0)

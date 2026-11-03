@@ -158,7 +158,8 @@ export async function undoEntry(entryId: number, via: 'toast' | 'menu' = 'toast'
     toast({ variant: 'error', message: 'Couldn’t undo that', description: 'Try ⌘Z.' })
     return
   }
-  if (res.data.status === 'blocked') toast({ variant: 'error', message: CHANGED_SINCE })
+  if (res.data.status === 'blocked')
+    toast({ variant: 'error', message: CHANGED_SINCE, report: false })
   else afterUndo(res.data, 'undo')
 }
 

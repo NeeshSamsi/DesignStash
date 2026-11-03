@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { StashChangeFailureSchema } from '@shared/stash'
 import {
   downloadFailureCopy,
   downloadRate,
@@ -6,7 +7,8 @@ import {
   formatBytes,
   formatWhen,
   stashCheckView,
-  stashFailureCopy
+  stashFailureCopy,
+  stashFailureReportable
 } from './settings-copy'
 
 const now = new Date(2026, 9, 20, 12, 0)
@@ -93,5 +95,12 @@ describe('stashCheckView', () => {
       ).tag
     ).toBe('Couldn’t check')
     expect(stashCheckView({ lastRun: null }, now).line).toBe('Not checked yet')
+  })
+})
+
+describe('stashFailureReportable', () => {
+  it('offers a report only for failures the person can’t fix by picking another folder', () => {
+    const reportable = StashChangeFailureSchema.options.filter(stashFailureReportable)
+    expect(reportable).toEqual(['verify-failed', 'failed'])
   })
 })

@@ -38,7 +38,11 @@ function setup(handlers: Record<string, () => unknown>) {
   invoke = vi.fn(async (channel: string) =>
     channel === IPC_CHANNELS.TAG_TREE ? ok({ tree: [] }) : (handlers[channel]?.() ?? ok({}))
   )
-  window.api = { appName: 'DesignStash', invoke, getPathForFile: vi.fn() } as unknown as typeof window.api
+  window.api = {
+    appName: 'DesignStash',
+    invoke,
+    getPathForFile: vi.fn()
+  } as unknown as typeof window.api
 }
 
 const taken = (label: string, categoryLabel?: string) =>
@@ -60,7 +64,8 @@ describe('TagsPane · a name that is taken', () => {
     expect(toasts.toast).toHaveBeenCalledWith({
       variant: 'error',
       message: '“iPhone” is already a tag in Device',
-      description: 'Pick another name.'
+      description: 'Pick another name.',
+      report: false
     })
   })
 
@@ -73,7 +78,8 @@ describe('TagsPane · a name that is taken', () => {
     expect(toasts.toast).toHaveBeenCalledWith({
       variant: 'error',
       message: 'There’s already a category called “Angle”',
-      description: 'Pick another name.'
+      description: 'Pick another name.',
+      report: false
     })
   })
 
@@ -86,7 +92,8 @@ describe('TagsPane · a name that is taken', () => {
     expect(toasts.toast).toHaveBeenCalledWith({
       variant: 'error',
       message: '“Side” is already a tag in Environment',
-      description: 'Merge the two, or rename one first.'
+      description: 'Merge the two, or rename one first.',
+      report: false
     })
   })
 

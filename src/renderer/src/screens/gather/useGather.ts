@@ -80,7 +80,7 @@ export function useGather() {
       .invoke(IPC_CHANNELS.UNDO_ENTRY, { id: current.undoEntryId, via: 'toast' })
       .catch(() => null)
     if (res?.success && res.data.status === 'blocked') {
-      toast({ variant: 'error', message: CHANGED_SINCE })
+      toast({ variant: 'error', message: CHANGED_SINCE, report: false })
       return
     }
     useCopyStore.getState().dismiss()
