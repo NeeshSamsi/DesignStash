@@ -125,6 +125,22 @@ describe('settings store', () => {
     expect(later.installedAt).toBe('2026-10-22T10:00:00.000Z')
   })
 
+  it('knows the run that created the settings file is the first launch', () => {
+    const dir = tempDir()
+    const first = createSettingsStore(dir)
+    expect(first.isFirstLaunch()).toBe(true)
+    // Still true later in the same run, once the file exists.
+    first.update({ onboarded: true })
+    expect(first.isFirstLaunch()).toBe(true)
+    expect(createSettingsStore(dir).isFirstLaunch()).toBe(false)
+  })
+
+  it('an unreadable settings file is not a first launch', () => {
+    const dir = tempDir()
+    writeFileSync(join(dir, 'settings.json'), '{ not json')
+    expect(createSettingsStore(dir).isFirstLaunch()).toBe(false)
+  })
+
   it('update({ telemetryEnabled: false }) persists and reloads as false', () => {
     const dir = tempDir()
     createSettingsStore(dir).update({ telemetryEnabled: false })
