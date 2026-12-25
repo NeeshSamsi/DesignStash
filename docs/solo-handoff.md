@@ -40,7 +40,7 @@ As of 2026-12-25, after milestone 8 was merged:
 
 - **`main` holds everything.** The work since October was built on `feat/shadcn-ui` and merged in eight milestone PRs (#1 to #7, and milestone 8). Their PR bodies say what each one carried, and the bodies are also in `tmp/milestones/` (local only). From here on, each request gets its own branch from `main` (`feat/<topic>`, `fix/<topic>`), merged with a merge commit once Neesh approves.
 - **Release:** release-please keeps release PR #8 ("release designstash 0.1.0") open. Merging it tags `v0.1.0`, creates the GitHub Release, and the `xcode-27` job builds and attaches the DMG, which the app's update notice reads. Nothing has been released yet. The last local build is `dist/DesignStash-0.1.0-rc.1-arm64.dmg`, ad-hoc signed.
-- **PR #9** (`fix/ci`: Node 24, timeouts for slower machines, no run pile-ups) is open with green checks and isn't merged.
+- **PR #9** (`fix/ci`: Node 24, timeouts for slower machines, no run pile-ups) is open and isn't merged. Its checks were green on 2026-11-03, but CI can't start any more (section 3, Known issues).
 - **Last full check, on `074629f`** (2026-11-03): typecheck, lint and `ds:check` clean; 4,644 unit tests pass (4 skipped); e2e 52 of 52 on dev and on the package; `codesign --verify --deep --strict` passes.
 - **Nothing is approved yet.** Everything built is in section 5, waiting for Neesh to try it.
 
@@ -75,6 +75,7 @@ As of 2026-12-25, after milestone 8 was merged:
 
 ### Known issues and small follow-ups
 
+- **CI can't start (found 2026-12-25):** GitHub no longer runs `macos-14` ("The configuration 'macos-14-arm64-us-default' is not supported"), so `build` and `e2e` in `.github/workflows/ci.yml` are cancelled before any step on every PR. PR #9 (`fix/ci`) keeps `macos-14` too. Move both jobs to a supported Apple Silicon image (for example `macos-15`, or `xcode-27` as the release job uses) and fold that into #9. Milestone 8 (#10) was merged on its local gate for this reason.
 - **Flaky e2e:** `e2e/layout.spec.ts:106` at 1440×900 (the copy summary's auto-dismiss ran past the 12 s wait under load; give the wait more room or read the widget's own dismiss time) and `e2e/specs/my-stash.spec.ts:99` (the tag filter timed out once on the package, then passed 12 of 12).
 - **Meaning search cold start:** the 300 ms wait sits at the model's cold start (about 0.3 s on a quiet Mac). On a busy Mac a first search shows keyword results first and the meaning hits about 0.7 s later. Fine as it is; if it bothers Neesh, wait longer or keep the model warm longer.
 - **Zip import limits:** moving the stash folder mid-import doesn't carry the staging folder for zips inside zips (a paused import needing one stops as "drive unplugged"). Names sharing only a download-site word ("Free_Leggings", "Free_Top") stay one pile; colour words ("Phone Back Dark") aren't stripped from stems.
