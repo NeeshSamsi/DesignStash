@@ -232,7 +232,14 @@ export function MockupCard({
                   aria-label={`More actions for ${title}`}
                   aria-haspopup="menu"
                   onClick={onMore}
-                  className={cn(OVERLAY_ICON_BUTTON, REVEAL_ON_HOVER)}
+                  className={cn(
+                    OVERLAY_ICON_BUTTON,
+                    REVEAL_ON_HOVER,
+                    // A starred card's star takes the corner at rest: ⋯ gives up its slot and its gap,
+                    // then grows back on hover or focus, sliding the star left.
+                    favourite &&
+                      '-ml-1 w-0 overflow-hidden transition-none motion-safe:transition-all motion-safe:duration-(--duration-fast) motion-safe:ease-out group-hover/card:ml-0 group-hover/card:w-7 group-has-focus-visible/card:ml-0 group-has-focus-visible/card:w-7'
+                  )}
                 >
                   <HugeiconsIcon icon={MoreHorizontalIcon} strokeWidth={ICON_STROKE} />
                 </button>
@@ -258,7 +265,7 @@ export function MockupCard({
             </HoverActions>
           )}
 
-          {interactive && variant === 'pending-review' && (
+          {interactive && variant === 'pending-review' && onLookItOver && (
             <HoverActions>
               <Button size="sm" label="Look it over" className="w-full" onClick={onLookItOver} />
             </HoverActions>

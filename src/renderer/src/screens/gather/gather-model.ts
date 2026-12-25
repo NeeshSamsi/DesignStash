@@ -6,7 +6,7 @@ import { formatBytes } from '../settings/settings-copy'
 
 /** Pure rules for Gather: what the widget says, what a drag means, what a drop becomes. */
 
-import { formatCount, mockups } from '@renderer/lib/plural'
+import { agree, formatCount, mockups } from '@renderer/lib/plural'
 
 /**
  * Files that were looked at: landed, or left out as a duplicate or unreadable. Not-PSDs never count,
@@ -240,6 +240,10 @@ export interface OverlayCopy {
   description?: string
 }
 
+/** What a drop of only the wrong kind of file says: the toast and the overlay. */
+export const rejectedTitle = (count: number): string =>
+  agree(count, 'That isn’t a PSD or zip', 'Those aren’t PSDs or zips')
+
 /** The window-wide overlay for a drag. Null where a DropHint shows instead. */
 export function overlayFor(input: {
   target: DropTarget
@@ -252,7 +256,7 @@ export function overlayFor(input: {
   if (input.verdict === 'rejected') {
     return {
       state: 'rejected',
-      title: 'Those aren’t PSDs or zips',
+      title: rejectedTitle(input.count),
       description: 'DesignStash only takes .psd, .psb and .zip files, so there’s nothing to add.'
     }
   }
@@ -260,18 +264,21 @@ export function overlayFor(input: {
     return {
       state: 'queued',
       title: `Add ${input.count} more to the copy`,
-      description: 'They join the files already copying, then land in To sort.'
+      description: `${agree(input.count, 'It joins', 'They join')} the files already copying, then ${agree(input.count, 'lands', 'land')} in To sort.`
     }
   }
   if (input.target === 'to-sort') {
     return {
       state: 'drag-over',
-      title: 'Drop to add them to To sort',
+      title: `Drop to add ${agree(input.count, 'it', 'them')} to To sort`,
       description:
         input.waiting > 0
-          ? `They’ll join the ${mockups(input.waiting)} already waiting.`
-          : 'They’ll wait here until you sort them.'
+          ? `${agree(input.count, 'It’ll', 'They’ll')} join the ${agree(input.waiting, 'mockup', mockups(input.waiting))} already waiting.`
+          : `${agree(input.count, 'It’ll', 'They’ll')} wait here until you sort ${agree(input.count, 'it', 'them')}.`
     }
   }
-  return { state: 'drag-over', title: 'Drop PSDs or zips to add them' }
+  return {
+    state: 'drag-over',
+    title: `Drop ${agree(input.count, 'a PSD or zip', 'PSDs or zips')} to add ${agree(input.count, 'it', 'them')}`
+  }
 }

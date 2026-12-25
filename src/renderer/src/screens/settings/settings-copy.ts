@@ -46,6 +46,13 @@ export function stashFailureCopy(reason: StashChangeFailure): {
   return { title, description: why[reason] }
 }
 
+/**
+ * Whether a refused folder change is worth a report. Most reasons are the folder's state or the
+ * person's pick, and they can fix them; only a copy that didn't verify, or an unknown failure, is not theirs to fix.
+ */
+export const stashFailureReportable = (reason: StashChangeFailure): boolean =>
+  reason === 'verify-failed' || reason === 'failed'
+
 /** Why a model download stopped, in plain words. Trying again resumes. */
 export function downloadFailureCopy(reason: AiDownloadFailure | undefined): string {
   switch (reason) {

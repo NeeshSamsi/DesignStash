@@ -89,10 +89,16 @@ export const UndoStateSchema = z.object({
 })
 export type UndoState = z.infer<typeof UndoStateSchema>
 
+/** How an undo was asked for, for telemetry. */
+export const UndoViaSchema = z.enum(['toast', 'menu', 'keyboard'])
+
 /** The app's undo history, and the route a field's own undo takes when the renderer can't do it. */
 export const undoContract = {
   /** ⌘Z or Edit › Undo outside a field or flow: the app's last action. */
-  [IPC_CHANNELS.UNDO_RUN]: { request: z.void(), response: UndoRunResultSchema },
+  [IPC_CHANNELS.UNDO_RUN]: {
+    request: z.object({ via: UndoViaSchema.exclude(['toast']).optional() }).optional(),
+    response: UndoRunResultSchema
+  },
   /** ⇧⌘Z or Edit › Redo outside a field or flow. */
   [IPC_CHANNELS.REDO_RUN]: { request: z.void(), response: UndoRunResultSchema },
   /**
@@ -100,7 +106,7 @@ export const undoContract = {
    * The out-of-order undo is recorded as a new action.
    */
   [IPC_CHANNELS.UNDO_ENTRY]: {
-    request: z.object({ id: z.number().int() }),
+    request: z.object({ id: z.number().int(), via: UndoViaSchema.optional() }),
     response: UndoRunResultSchema
   },
   /** The renderer reports where ⌘Z lands now, so the Edit menu says plain "Undo" in a field or flow. */

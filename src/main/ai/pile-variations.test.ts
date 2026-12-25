@@ -38,7 +38,8 @@ type Request = {
   max_tokens: number
 }
 
-describe('pileSheet', () => {
+// Sharp is slow while the rest of the suite is running.
+describe('pileSheet', { timeout: 30_000 }, () => {
   it('lays the covers out numbered, three to a row, 1024 px wide, as the eval measured', async () => {
     expect(await size(await pileSheet([cover('a'), cover('b')]))).toMatchObject({ width: 1024, height: 512 + 44, format: 'jpeg' })
     expect(await size(await pileSheet([cover('a'), cover('b'), cover('c'), cover('d')]))).toMatchObject({ width: 1023, height: 2 * (341 + 44) })

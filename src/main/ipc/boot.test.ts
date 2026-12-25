@@ -178,8 +178,11 @@ describe('REPORT_COPY with an open library', () => {
 })
 
 describe('REPORT_COPY: preview, send and copy-full', () => {
-  const sent: { message: string; details: string }[] = []
-  function registerWithReporter(outcome: 'sent' | 'queued' | 'unavailable'): void {
+  const sent: { message: string; details: string; extras?: unknown }[] = []
+  function registerWithReporter(
+    outcome: 'sent' | 'queued' | 'unavailable',
+    extra: Partial<Parameters<typeof registerPreAppHandlers>[0]> = {}
+  ): void {
     handlers.clear()
     sent.length = 0
     registerPreAppHandlers({
@@ -188,13 +191,14 @@ describe('REPORT_COPY: preview, send and copy-full', () => {
       writeClipboard: (t) => copied.push(t),
       version: () => '0.4.0',
       reporter: {
-        send: (message, details) => {
-          sent.push({ message, details })
+        send: (message, details, extras) => {
+          sent.push({ message, details, extras })
           return Promise.resolve(outcome)
         }
       },
       logTail: () => '[INFO] opened /Users/me/Pictures\n[WARN] slow',
-      crashLine: () => 'none in the last 7 days'
+      crashLine: () => 'none in the last 7 days',
+      ...extra
     })
   }
 
@@ -214,7 +218,87 @@ describe('REPORT_COPY: preview, send and copy-full', () => {
     const preview = await call<{ text: string }>(IPC_CHANNELS.REPORT_COPY, { action: 'preview' })
     const res = await call(IPC_CHANNELS.REPORT_COPY, { action: 'send', message: 'It froze' })
     expect(res).toEqual({ success: true, data: { copied: false, outcome: 'queued' } })
-    expect(sent).toEqual([{ message: 'It froze', details: preview.success ? preview.data.text : '' }])
+    expect(sent).toMatchObject([
+      { message: 'It froze', details: preview.success ? preview.data.text : '' }
+    ])
+  })
+
+  it('passes the kind and where it came from, and no screenshot unless one is sent', async () => {
+    registerWithReporter('sent')
+    await call(IPC_CHANNELS.REPORT_COPY, {
+      action: 'send',
+      message: 'Idea',
+      kind: 'idea',
+      from: 'settings'
+    })
+    expect(sent[0]!.extras).toEqual({ kind: 'idea', from: 'settings' })
+  })
+
+  it('passes a screenshot only when the request carries one', async () => {
+    registerWithReporter('sent')
+    const screenshot = 'data:image/jpeg;base64,/9j/'
+    await call(IPC_CHANNELS.REPORT_COPY, { action: 'send', message: 'x', screenshot })
+    expect(sent[0]!.extras).toEqual({ screenshot })
+  })
+
+  it('adds the error a report was opened from to the text, before Send, scrubbed', async () => {
+    registerWithReporter('sent')
+    const context = { title: 'Couldn’t open /Users/me/Pictures/a.psd', screen: 'To sort' }
+    const res = await call<{ text: string }>(IPC_CHANNELS.REPORT_COPY, {
+      action: 'preview',
+      context
+    })
+    const text = res.success ? res.data.text : ''
+    expect(text).toContain('Opened from an error: Couldn’t open <path>')
+    expect(text).toContain('Screen: To sort')
+    expect(text).not.toContain('/Users')
+    await call(IPC_CHANNELS.REPORT_COPY, { action: 'send', message: 'x', context, from: 'error' })
+    expect(sent[0]!.details).toBe(text)
+  })
+
+  it('sends the ids of this launch’s recent errors and says how many in the details', async () => {
+    registerWithReporter('sent', { recentExceptionIds: () => ['e1', 'e2'] })
+    const preview = await call<{ text: string }>(IPC_CHANNELS.REPORT_COPY, { action: 'preview' })
+    expect(preview.success && preview.data.text).toContain('Recent errors this launch: 2')
+    await call(IPC_CHANNELS.REPORT_COPY, { action: 'send', message: 'x' })
+    expect(sent[0]!.extras).toEqual({ relatedExceptionIds: ['e1', 'e2'] })
+  })
+
+  it('says no recent errors and sends no ids when there are none', async () => {
+    registerWithReporter('sent', { recentExceptionIds: () => [] })
+    const preview = await call<{ text: string }>(IPC_CHANNELS.REPORT_COPY, { action: 'preview' })
+    expect(preview.success && preview.data.text).toContain('Recent errors this launch: 0')
+    await call(IPC_CHANNELS.REPORT_COPY, { action: 'send', message: 'x' })
+    expect(sent[0]!.extras).toEqual({})
+  })
+
+  it('captures the window as a fitted JPEG data URL, or null when there is no window', async () => {
+    const jpeg = Buffer.from('jpeg')
+    registerWithReporter('sent', {
+      captureWindow: () =>
+        Promise.resolve({
+          getSize: () => ({ width: 2000, height: 1000 }),
+          resize: function () {
+            return this
+          },
+          toJPEG: () => jpeg
+        })
+    })
+    const res = await call<{ dataUrl: string | null }>(IPC_CHANNELS.REPORT_CAPTURE)
+    expect(res).toEqual({
+      success: true,
+      data: { dataUrl: `data:image/jpeg;base64,${jpeg.toString('base64')}` }
+    })
+    registerWithReporter('sent', { captureWindow: () => Promise.resolve(null) })
+    expect(await call(IPC_CHANNELS.REPORT_CAPTURE)).toEqual({
+      success: true,
+      data: { dataUrl: null }
+    })
+    registerWithReporter('sent', { captureWindow: () => Promise.reject(new Error('gone')) })
+    expect(await call(IPC_CHANNELS.REPORT_CAPTURE)).toEqual({
+      success: true,
+      data: { dataUrl: null }
+    })
   })
 
   it('says unavailable when no reporter is wired', async () => {

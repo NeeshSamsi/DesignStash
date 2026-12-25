@@ -41,7 +41,9 @@ export const TO_SORT_BOARD = 'to-sort'
 // What the renderer sends back to confirm (may differ from original proposal after user edits)
 export const ConfirmedGroupSchema = z.object({
   id: z.string(), // same temp UUID from proposal (for change-tracking)
-  memberIds: z.array(z.number()) // ordered: index 0 becomes the group leader (isGroup=true)
+  memberIds: z.array(z.number()), // ordered: index 0 becomes the group leader (isGroup=true)
+  /** Still the pile the app proposed, untouched. For telemetry counts only. */
+  suggested: z.boolean().optional()
 })
 export type ConfirmedGroup = z.infer<typeof ConfirmedGroupSchema>
 
@@ -50,7 +52,11 @@ export const GroupingConfirmRequestSchema = z.object({
   /** TO_SORT_BOARD. */
   batchId: z.string(),
   groups: z.array(ConfirmedGroupSchema),
-  singletonIds: z.array(z.number()) // mockupIds confirmed as standalone
+  singletonIds: z.array(z.number()), // mockupIds confirmed as standalone
+  /** Ids of the piles the app proposed when the board opened. For telemetry counts only. */
+  suggestedIds: z.array(z.string()).optional(),
+  /** The board was opened on a few mockups (Sort 3). For telemetry counts only. */
+  partial: z.boolean().optional()
 })
 export type GroupingConfirmRequest = z.infer<typeof GroupingConfirmRequestSchema>
 
@@ -65,7 +71,14 @@ export const COULDNT_SUGGEST_PILES = 'Couldn’t suggest piles. You can still so
 export const SortBoardSchema = z.object({
   /** TO_SORT_BOARD. */
   batchId: z.string(),
-  groups: z.array(z.object({ id: z.string(), memberIds: z.array(z.number()).min(2) })),
+  groups: z.array(
+    z.object({
+      id: z.string(),
+      memberIds: z.array(z.number()).min(2),
+      /** Still the pile the app proposed. Left out once the person changes it, and in boards saved before this existed. */
+      suggested: z.boolean().optional()
+    })
+  ),
   singletonIds: z.array(z.number())
 })
 export type SortBoard = z.infer<typeof SortBoardSchema>

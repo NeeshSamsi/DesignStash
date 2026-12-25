@@ -1,4 +1,5 @@
 import { IPC_CHANNELS } from '@shared/ipc'
+import { onTheirOwn } from '@renderer/lib/count-copy'
 import { useDetailEffects } from '@renderer/stores/detailEffectsStore'
 import { toast, undoToast } from '@renderer/stores/toastStore'
 import { syncLibrary } from './library-sync'
@@ -22,7 +23,7 @@ export async function disbandPile(pileId: number): Promise<boolean> {
   const { freedIds, undoEntryId } = res.data
   useDetailEffects.getState().selectAfterReload(freedIds)
   void syncLibrary()
-  undoToast('Pile disbanded', undoEntryId, `${freedIds.length} mockups are on their own`)
+  undoToast('Pile disbanded', undoEntryId, onTheirOwn(freedIds.length))
   return true
 }
 

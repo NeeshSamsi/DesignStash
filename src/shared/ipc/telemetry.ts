@@ -1,6 +1,10 @@
 import { z } from 'zod'
 import { IPC_CHANNELS } from '../ipc-channels'
-import { TelemetryEventSchema, TelemetryConsentSchema } from '../telemetry'
+import {
+  TelemetryEventSchema,
+  TelemetryConsentSchema,
+  TelemetryConsentRequestSchema
+} from '../telemetry'
 
 /** Telemetry. */
 export const telemetryContract = {
@@ -14,7 +18,7 @@ export const telemetryContract = {
     response: TelemetryConsentSchema
   },
   [IPC_CHANNELS.TELEMETRY_SET_CONSENT]: {
-    request: TelemetryConsentSchema,
+    request: TelemetryConsentRequestSchema,
     response: TelemetryConsentSchema
   }
 } as const

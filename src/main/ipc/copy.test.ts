@@ -65,8 +65,11 @@ const settle = async () => {
   throw new Error('never settled')
 }
 
+const track = vi.fn()
+
 beforeEach(() => {
   handlers.clear()
+  track.mockClear()
   base = mkdtempSync(join(tmpdir(), 'ds-copy-ipc-'))
   drop = join(base, 'drop')
   mkdirSync(drop)
@@ -86,7 +89,7 @@ beforeEach(() => {
       get: () => ({ activeModelId: null, aiRunTimes: {} }),
       update: vi.fn()
     },
-    telemetry: { get: () => ({ track: vi.fn() }) },
+    telemetry: { get: () => ({ track }) },
     ai: { activeProvider: async () => ({ id: 's', name: 's', analyze }) },
     ...undoing
   } as unknown as HandlerContext)
@@ -99,6 +102,24 @@ afterEach(async () => {
 })
 
 describe('copy channels', () => {
+  it('tells telemetry how the haul began and what came of it, never a path', async () => {
+    writeFileSync(join(drop, 'a.psd'), 'AAAA')
+    writeFileSync(join(drop, 'notes.txt'), 'hi')
+    await call<CopyStatus>(IPC_CHANNELS.COPY_START, { paths: [drop], via: 'add_folder' })
+    await settle()
+    expect(track).toHaveBeenCalledWith('import_started', { paths: 1, via: 'add_folder' })
+    await vi.waitFor(() =>
+      expect(track).toHaveBeenCalledWith('import_completed', {
+        files: 1,
+        skipped: 1,
+        duration_ms: expect.any(Number),
+        zips: 0,
+        skipped_not_psd: 1
+      })
+    )
+    expect(JSON.stringify(track.mock.calls)).not.toContain(base)
+  })
+
   it('copies a drop, pushes progress and counts, and sends landed files to the AI queue', async () => {
     writeFileSync(join(drop, 'a.psd'), 'AAAA')
     writeFileSync(join(drop, 'b.psd'), 'BBBB')

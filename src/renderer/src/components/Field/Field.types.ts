@@ -8,7 +8,8 @@ export const FIELD_CONTRACT = {
   figmaId: '212:273',
   figmaUrl: 'https://www.figma.com/design/fB8PHTrzz89lAQOhXbsHMK/DesignStash?node-id=212-273',
   section: '2 · Primitives (shadcn)',
-  description: 'Label + control + description + error, so validation always has words.',
+  description:
+    'Label + control + description + error, so validation always has words. ai-written (2026-11-03): an AI sparkle and “Written by AI” after the label, in text/secondary at the description size, while the field still holds the AI’s words; off once the person edits that field. Look it over only.',
   code: 'ui/field.tsx',
   axes: {
     orientation: ['vertical', 'horizontal']
@@ -26,7 +27,8 @@ export const FIELD_CONTRACT = {
   disabled: true,
   booleans: {
     required: true,
-    showDescription: true
+    showDescription: true,
+    aiWritten: false
   },
   texts: {
     label: 'Title',
@@ -50,6 +52,8 @@ export interface FieldContractProps {
   required?: boolean
   /** Figma boolean. Default `true`. */
   showDescription?: boolean
+  /** Figma boolean. Default `false`. */
+  aiWritten?: boolean
   /** Figma text. Default "Title". */
   label?: string
   /** Figma text. Default "Shown on the card and used by search.". */
@@ -65,6 +69,7 @@ export const FIELD_DEFAULTS = {
   disabled: false,
   required: true,
   showDescription: true,
+  aiWritten: false,
   label: 'Title',
   description: 'Shown on the card and used by search.',
   error: "Title can't be empty."

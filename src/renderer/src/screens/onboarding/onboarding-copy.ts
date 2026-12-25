@@ -43,6 +43,10 @@ export const WELCOME = {
   body: 'Keep all your mockup PSDs in one place and find them by what’s in them. Everything stays on your Mac.'
 } as const
 
+/** Under the welcome body: usage data is on from the first launch, and the person is told before it matters. */
+export const WELCOME_NOTE =
+  'Anonymous usage data is on to help improve DesignStash. You can switch it off in a moment.'
+
 export const STASH_STEP = {
   title: 'Where should your stash live?',
   body: 'We’ll copy your PSDs here and keep their covers and tags right next to them.'

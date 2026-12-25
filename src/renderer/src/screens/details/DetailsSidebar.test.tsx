@@ -145,7 +145,8 @@ describe('details sidebar · one mockup, read-only', () => {
     await waitFor(() => expect(calls(IPC_CHANNELS.MOCKUP_SET_FAVOURITE)).toHaveLength(1))
     expect(calls(IPC_CHANNELS.MOCKUP_SET_FAVOURITE)[0]![1]).toEqual({
       ids: [42],
-      favourite: true
+      favourite: true,
+      from: 'details'
     })
   })
 
@@ -158,7 +159,11 @@ describe('details sidebar · one mockup, read-only', () => {
     expect(within(ask).getByText('Photoshop isn’t installed')).not.toBeNull()
     fireEvent.click(within(ask).getByRole('button', { name: 'Try again' }))
     await waitFor(() => expect(calls(IPC_CHANNELS.MOCKUP_OPEN_EXTERNAL)).toHaveLength(2))
-    expect(calls(IPC_CHANNELS.MOCKUP_OPEN_EXTERNAL)[1]![1]).toEqual({ mockupId: 42 })
+    expect(calls(IPC_CHANNELS.MOCKUP_OPEN_EXTERNAL)[1]![1]).toEqual({
+      mockupId: 42,
+      from: 'details',
+      searchActive: false
+    })
   })
 
   it('opens the full-screen viewer from the cover', async () => {
@@ -475,7 +480,11 @@ describe('details sidebar · a pile', () => {
     )!
     fireEvent.click(within(side as HTMLElement).getByRole('button', { name: /Photoshop/ }))
     await waitFor(() => expect(calls(IPC_CHANNELS.MOCKUP_OPEN_EXTERNAL)).toHaveLength(1))
-    expect(calls(IPC_CHANNELS.MOCKUP_OPEN_EXTERNAL)[0]![1]).toEqual({ mockupId: 100 })
+    expect(calls(IPC_CHANNELS.MOCKUP_OPEN_EXTERNAL)[0]![1]).toEqual({
+      mockupId: 100,
+      from: 'details',
+      searchActive: false
+    })
     expect(useDetailsStore.getState().pile).toBeNull()
   })
 
@@ -493,8 +502,8 @@ describe('details sidebar · a pile', () => {
 
     await waitFor(() => expect(calls(IPC_CHANNELS.MOCKUP_OPEN_EXTERNAL)).toHaveLength(2))
     expect(calls(IPC_CHANNELS.MOCKUP_OPEN_EXTERNAL).map(([, r]) => r)).toEqual([
-      { mockupId: 100 },
-      { mockupId: 100 }
+      { mockupId: 100, from: 'details', searchActive: false },
+      { mockupId: 100, from: 'details', searchActive: false }
     ])
   })
 
@@ -565,7 +574,8 @@ describe('details sidebar · cover', () => {
     await waitFor(() =>
       expect(invoke).toHaveBeenCalledWith(IPC_CHANNELS.MOCKUP_SET_COVER, {
         mockupId: 42,
-        filePath: '/path/new.png'
+        filePath: '/path/new.png',
+        via: 'file'
       })
     )
     await waitFor(() => expect(coverImg().getAttribute('src')).toContain(coverUrl('/lib/new.png')))

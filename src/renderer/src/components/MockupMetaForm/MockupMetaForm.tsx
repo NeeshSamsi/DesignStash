@@ -32,6 +32,8 @@ export interface MockupMetaFormProps
   writingFields?: readonly MetaField[]
   /** The fields the AI just filled: they take the fading tint (L6.3). */
   filledFields?: readonly MetaField[]
+  /** The fields that still hold the AI's words: their labels say "Written by AI". Tags take no mark. */
+  aiWrittenFields?: readonly MetaField[]
   /**
    * A mockup in a pile (pile-titles.md): the Title is its base and its variation (TitlePair). The AI
    * writes the variation, so the title's writing state and tint go to it; the base is already known.
@@ -61,6 +63,7 @@ export function MockupMetaForm({
   tagEditor,
   writingFields,
   filledFields = [],
+  aiWrittenFields = [],
   titlePair,
   ...rest
 }: MockupMetaFormProps) {
@@ -87,6 +90,7 @@ export function MockupMetaForm({
       {approval && (
         <Field
           label="Title"
+          aiWritten={aiWrittenFields.includes('title')}
           required
           showDescription={false}
           invalid={state === 'invalid'}
@@ -109,6 +113,7 @@ export function MockupMetaForm({
       )}
       <Field
         label="Description"
+        aiWritten={aiWrittenFields.includes('description')}
         required={false}
         showDescription={false}
         htmlFor={`${id}-description`}

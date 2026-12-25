@@ -1,5 +1,6 @@
 import { app, net, shell } from 'electron'
 import { IPC_CHANNELS } from '@shared/ipc'
+import { TELEMETRY_EVENTS } from '@shared/telemetry'
 import { buildLicencesText, nodePackageSource, type PackageSource } from '../app/licences'
 import { GithubUpdateService, type UpdateService } from '../updates/update-service'
 import type { HandlerContext } from './context'
@@ -24,7 +25,9 @@ export function registerAboutHandlers(ctx: HandlerContext, deps?: Partial<AboutD
       settings,
       currentVersion: app.getVersion(),
       fetch: (url, init) => net.fetch(url, init),
-      openExternal: (url) => void shell.openExternal(url)
+      openExternal: (url) => void shell.openExternal(url),
+      onAnnounce: (version) =>
+        ctx.telemetry.get().track(TELEMETRY_EVENTS.UPDATE_NOTICE_SHOWN, { version })
     })
   // The launch check runs in the background; the first status read waits for it so the app-wide
   // notice sees its result (the check gives up after a few seconds, so this is short).
@@ -45,6 +48,13 @@ export function registerAboutHandlers(ctx: HandlerContext, deps?: Partial<AboutD
   })
   registerIpcHandler(IPC_CHANNELS.UPDATES_INSTALL, () => {
     // "Download" on an available release opens its page; `installing` is only true for a restart.
+    // Telemetry: the notice and About both ask through here, so this is the one place to count it.
+    const before = updates.status()
+    if (before.state === 'available') {
+      ctx.telemetry
+        .get()
+        .track(TELEMETRY_EVENTS.UPDATE_DOWNLOAD_CLICKED, { version: before.version })
+    }
     updates.install()
     return { installing: updates.status().state === 'ready' }
   })

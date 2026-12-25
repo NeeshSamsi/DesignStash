@@ -25,24 +25,33 @@ import { registerAboutHandlers } from './about'
 
 let sqlite: Database.Database
 let base: string
+const track = vi.fn()
 
 const call = async <T = unknown>(channel: string): Promise<IpcResult<T>> =>
   (await handlers.get(channel)!(null, undefined)) as IpcResult<T>
 
 beforeEach(() => {
   handlers.clear()
+  track.mockClear()
   base = mkdtempSync(join(tmpdir(), 'ds-about-'))
   const test = createTestDb()
   sqlite = test.sqlite
   const settings = createSettingsStore(base)
   settings.update({ activeModelId: '/Users/me/models/secret.gguf' })
-  registerAboutHandlers({ settings, repo: test.repo } as unknown as HandlerContext, {
-    updates: new NoopUpdateService(settings, () => new Date('2026-10-20T03:00:00.000Z')),
-    packages: {
-      readApp: () => ({ license: 'MIT', dependencies: { zod: '^4' } }),
-      readDependency: () => ({ version: '4.0.0', license: 'MIT' })
+  registerAboutHandlers(
+    {
+      settings,
+      repo: test.repo,
+      telemetry: { get: () => ({ track }) }
+    } as unknown as HandlerContext,
+    {
+      updates: new NoopUpdateService(settings, () => new Date('2026-10-20T03:00:00.000Z')),
+      packages: {
+        readApp: () => ({ license: 'MIT', dependencies: { zod: '^4' } }),
+        readDependency: () => ({ version: '4.0.0', license: 'MIT' })
+      }
     }
-  })
+  )
 })
 
 afterEach(() => {
@@ -92,11 +101,14 @@ describe('updates from GitHub', () => {
       now: () => new Date('2026-10-20T03:00:00.000Z'),
       openExternal
     })
-    registerAboutHandlers({ settings } as unknown as HandlerContext, {
-      updates,
-      launchCheck: true,
-      packages: { readApp: () => ({}), readDependency: () => null }
-    })
+    registerAboutHandlers(
+      { settings, telemetry: { get: () => ({ track }) } } as unknown as HandlerContext,
+      {
+        updates,
+        launchCheck: true,
+        packages: { readApp: () => ({}), readDependency: () => null }
+      }
+    )
     expect(await call(IPC_CHANNELS.UPDATES_STATUS)).toMatchObject({
       data: { state: 'available', version: '1.0.0', notes: 'Notes', releaseUrl: url }
     })
@@ -105,5 +117,37 @@ describe('updates from GitHub', () => {
       data: { installing: false }
     })
     expect(openExternal).toHaveBeenCalledWith(url)
+  })
+})
+
+describe('update_download_clicked telemetry', () => {
+  it('counts a Download on an available release with its version, and nothing otherwise', async () => {
+    handlers.clear()
+    const status = vi.fn(() => ({
+      state: 'available' as const,
+      version: '0.2.0',
+      notes: '',
+      releaseUrl: 'https://github.com/NeeshSamsi/DesignStash/releases/tag/v0.2.0',
+      lastCheckedAt: null
+    }))
+    const updates = { status, check: vi.fn(), cancel: vi.fn(), install: vi.fn() }
+    registerAboutHandlers(
+      {
+        settings: createSettingsStore(base),
+        telemetry: { get: () => ({ track }) }
+      } as unknown as HandlerContext,
+      {
+        updates: updates as never,
+        packages: { readApp: () => ({}), readDependency: () => null } as never
+      }
+    )
+    await call(IPC_CHANNELS.UPDATES_INSTALL)
+    expect(track).toHaveBeenCalledWith('update_download_clicked', { version: '0.2.0' })
+    expect(updates.install).toHaveBeenCalledTimes(1)
+
+    track.mockClear()
+    status.mockReturnValue({ state: 'up-to-date' } as never)
+    await call(IPC_CHANNELS.UPDATES_INSTALL)
+    expect(track).not.toHaveBeenCalled()
   })
 })

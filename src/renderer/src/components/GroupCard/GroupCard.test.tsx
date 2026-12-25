@@ -34,6 +34,18 @@ describe('GroupCard', () => {
     expect(screen.getByText('top mockup stashed')).not.toBeNull()
   })
 
+  it('shows Suggested before the count, only when asked, and not while a pile is the merge target', () => {
+    const { container, rerender } = render(<GroupCard />)
+    expect(screen.queryByText('Suggested')).toBeNull()
+    rerender(<GroupCard showSuggested showReason />)
+    const badges = [...container.querySelectorAll('[data-handle] [data-slot="badge"]')].map(
+      (b) => b.textContent
+    )
+    expect(badges).toEqual(['Suggested', '4 mockups', 'similar names'])
+    rerender(<GroupCard showSuggested state="merge-target" />)
+    expect(screen.queryByText('Suggested')).toBeNull()
+  })
+
   it('lays the members out by the pile’s own width with container queries', () => {
     const { container } = render(<GroupCard />)
     expect(root(container).className).toContain('@container/pile')

@@ -305,7 +305,9 @@ describe('LibraryPage stars', () => {
     await ready()
     fireEvent.click(within(cards()[0]!).getByRole('button', { name: /Star Mockup 1/ }))
     await waitFor(() =>
-      expect(api.calls(IPC_CHANNELS.MOCKUP_SET_FAVOURITE)).toEqual([{ ids: [1], favourite: true }])
+      expect(api.calls(IPC_CHANNELS.MOCKUP_SET_FAVOURITE)).toEqual([
+        { ids: [1], favourite: true, from: 'card' }
+      ])
     )
     expect(useLibraryStore.getState().items[0]!.favourite).toBe(true)
   })
@@ -501,7 +503,9 @@ describe('LibraryPage details sidebar', () => {
     await ready()
     fireEvent.click(within(cards()[0]!).getByRole('button', { name: 'Open in Photoshop' }))
     await waitFor(() =>
-      expect(api.calls(IPC_CHANNELS.MOCKUP_OPEN_EXTERNAL)).toEqual([{ mockupId: 4 }])
+      expect(api.calls(IPC_CHANNELS.MOCKUP_OPEN_EXTERNAL)).toEqual([
+        { mockupId: 4, from: 'card', searchActive: false }
+      ])
     )
   })
 

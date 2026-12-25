@@ -29,12 +29,13 @@ export function activeProblemCopy(problem: AiActiveProblem): { title: string; me
       return {
         title: 'The AI model won’t start',
         message:
-          'It stopped twice while loading, so new mockups get no suggestions. You can choose another model, or send a report from Help › Report a Problem.'
+          'It stopped twice while loading, so new mockups get no suggestions. You can choose another model, or send feedback from Help › Send Feedback.'
       }
     case 'runtime-missing':
       return {
         title: 'Part of DesignStash is missing',
-        message: 'The program that runs AI models isn’t in the app, so new mockups get no suggestions. Reinstalling DesignStash brings it back.'
+        message:
+          'The program that runs AI models isn’t in the app, so new mockups get no suggestions. Reinstalling DesignStash brings it back.'
       }
   }
 }

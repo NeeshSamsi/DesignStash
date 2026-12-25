@@ -8,6 +8,8 @@ import type { TelemetryEventName, TelemetryProps } from '../../shared/telemetry'
 export interface Telemetry {
   track(event: TelemetryEventName | string, props?: TelemetryProps): void
   captureError(err: unknown, context?: TelemetryProps): void
+  /** This launch's latest exceptions that went out (last 10, within 10 minutes). */
+  recentExceptionIds(): string[]
   shutdown(): Promise<void>
 }
 
@@ -20,5 +22,8 @@ export class NoopTelemetry implements Telemetry {
   // Param-less no-ops: a 0-arg function still satisfies the Telemetry signature.
   track(): void {}
   captureError(): void {}
+  recentExceptionIds(): string[] {
+    return []
+  }
   async shutdown(): Promise<void> {}
 }

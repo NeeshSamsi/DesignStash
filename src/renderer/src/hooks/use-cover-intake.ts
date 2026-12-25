@@ -12,7 +12,7 @@ import { classifyDrag, clipboardFiles, isEditableTarget } from '@renderer/lib/co
 
 export interface CoverIntakeOptions {
   /** Called with the one file that became the cover (the first image of a drop, paste or pick). */
-  onCover?: ((file: File) => void) | undefined
+  onCover?: ((file: File, via?: 'file' | 'drop') => void) | undefined
   /** Listen for ⌘V with an image on the clipboard. Default on. */
   paste?: boolean | undefined
 }
@@ -61,7 +61,7 @@ export function useCoverIntake({ onCover, paste = true }: CoverIntakeOptions = {
     onCoverRef.current = onCover
   })
 
-  const handleFiles = useCallback((files: File[]) => {
+  const handleFiles = useCallback((files: File[], via: 'file' | 'drop' = 'file') => {
     const picked = pickCover(files)
     if (!picked.ok) {
       setProblem(picked.problem)
@@ -70,7 +70,7 @@ export function useCoverIntake({ onCover, paste = true }: CoverIntakeOptions = {
     }
     setProblem(null)
     setNotice(picked.ignored > 0 ? `We’ll use the first image (${picked.total} files)` : null)
-    onCoverRef.current?.(picked.file)
+    onCoverRef.current?.(picked.file, via)
   }, [])
 
   useEffect(() => {
@@ -116,7 +116,7 @@ export function useCoverIntake({ onCover, paste = true }: CoverIntakeOptions = {
         event.preventDefault()
         depth.current = 0
         setDrag(null)
-        handleFiles(Array.from(event.dataTransfer.files))
+        handleFiles(Array.from(event.dataTransfer.files), 'drop')
       }
     },
     inputProps: {

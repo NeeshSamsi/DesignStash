@@ -28,11 +28,13 @@ export const ONBOARDING_STEP_CONTRACT = {
   booleans: {
     footer: true,
     showContent: true,
-    showSkip: true
+    showSkip: true,
+    showNote: false
   },
   texts: {
     title: 'Set up on-device AI',
-    body: 'A small model writes titles and tags for new mockups. Nothing leaves your Mac.'
+    body: 'A small model writes titles and tags for new mockups. Nothing leaves your Mac.',
+    note: 'Anonymous usage data is on to help improve DesignStash. You can switch it off in a moment.'
   },
   icons: {},
   slots: {
@@ -53,10 +55,14 @@ export interface OnboardingStepContractProps {
   showContent?: boolean
   /** Figma boolean. Default `true`. */
   showSkip?: boolean
+  /** Figma boolean. Default `false`. */
+  showNote?: boolean
   /** Figma text. Default "Set up on-device AI". */
   title?: string
   /** Figma text. Default "A small model writes titles and tags for new mockups. Nothing leaves your Mac.". */
   body?: string
+  /** Figma text. Default "Anonymous usage data is on to help improve DesignStash. You can switch it off in a moment.". */
+  note?: string
   /** Slot — free content slot. */
   content?: ReactNode
 }
@@ -68,6 +74,8 @@ export const ONBOARDING_STEP_DEFAULTS = {
   footer: true,
   showContent: true,
   showSkip: true,
+  showNote: false,
   title: 'Set up on-device AI',
-  body: 'A small model writes titles and tags for new mockups. Nothing leaves your Mac.'
+  body: 'A small model writes titles and tags for new mockups. Nothing leaves your Mac.',
+  note: 'Anonymous usage data is on to help improve DesignStash. You can switch it off in a moment.'
 } satisfies OnboardingStepContractProps

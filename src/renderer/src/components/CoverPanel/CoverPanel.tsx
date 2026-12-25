@@ -27,7 +27,7 @@ export interface CoverPanelProps
   /** Replaces the error Banner's message when `state` is `error`. */
   errorMessage?: string
   /** The file that became the cover: the first image of a drop, paste or pick. */
-  onCover?: (file: File) => void
+  onCover?: (file: File, via?: 'file' | 'drop') => void
   /** Zoom, or Space on the cover, opens the Lightbox. */
   onZoom?: () => void
   /**
@@ -309,6 +309,8 @@ export function CoverPanel({
           title={ERROR_TITLE}
           message={intake.problem ? ERROR_MESSAGE : (errorMessage ?? ERROR_MESSAGE)}
           action={false}
+          // Every reason here is one another file fixes, so there's nothing to report.
+          showReport={false}
           onDismiss={intake.dismissProblem}
         />
       )}

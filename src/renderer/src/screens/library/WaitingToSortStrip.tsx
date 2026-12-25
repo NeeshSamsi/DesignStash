@@ -4,6 +4,7 @@ import { coverUrl } from '@shared/cover-url'
 import { CoverImage } from '@renderer/components/CoverImage'
 import { useInboxCounts } from '@renderer/hooks/use-inbox-counts'
 import { mockups } from '@renderer/lib/plural'
+import { waitingHint } from '@renderer/lib/count-copy'
 import { useCopyStore } from '@renderer/stores/copyStore'
 import { useWaitingStripStore } from '@renderer/stores/waitingStripStore'
 import { Button } from '@renderer/components/Button'
@@ -82,9 +83,7 @@ interface StripProps {
 function Strip({ waiting, items, copying, onLater, onSort }: StripProps) {
   // The copy card owns the "N of M copied" count and the per-file detail; the strip only says what waits.
   const title = `${mockups(waiting)} waiting to be sorted`
-  const hint = copying
-    ? 'Still copying. They land in To sort as they arrive, so you can start on what is here.'
-    : 'They landed in To sort. Sort them into piles, then look them over to stash them.'
+  const hint = waitingHint(waiting, copying)
 
   // The newest arrivals lead; a slot whose mockup has not been listed yet shows as loading.
   const newest = [...(items ?? [])].sort((a, b) => b.id - a.id).slice(0, COVERS)

@@ -19,7 +19,47 @@ describe('createImportCompletedReporter', () => {
     report(haul('done', 3))
     report(haul('done', 3))
     expect(track).toHaveBeenCalledTimes(1)
-    expect(track).toHaveBeenCalledWith('import_completed', { files: 3, skipped: 2, duration_ms: 3500 })
+    expect(track).toHaveBeenCalledWith('import_completed', {
+      files: 3,
+      skipped: 2,
+      duration_ms: 3500,
+      zips: 0,
+      skipped_not_psd: 1,
+      skipped_duplicate: 1
+    })
+  })
+
+  it('adds one count per skip reason that happened, and how many zips the haul had', () => {
+    const track = vi.fn()
+    const report = createImportCompletedReporter(track)
+    const base = {
+      haulId: 'h2',
+      total: 9,
+      landed: 4,
+      skipped: {
+        notPsd: 2,
+        duplicate: 0,
+        unreadable: 1,
+        archiveUnsupported: 1,
+        noPsdInArchive: 1
+      }
+    }
+    report({ ...base, state: 'running', file: { archiveName: 'kit.zip' } })
+    report({ ...base, state: 'running', file: { archiveName: 'kit.zip' } })
+    report({ ...base, state: 'running', file: { archiveName: 'phones.zip' } })
+    report({ ...base, state: 'running', file: null })
+    report({ ...base, state: 'done', file: null })
+    expect(track).toHaveBeenCalledWith('import_completed', {
+      files: 4,
+      skipped: 5,
+      duration_ms: expect.any(Number),
+      // Two zips gave PSDs, a third had none.
+      zips: 3,
+      skipped_not_psd: 2,
+      skipped_unreadable: 1,
+      skipped_needs_unzip: 1,
+      skipped_no_psd: 1
+    })
   })
 
   it('sends nothing for a haul that is cancelled', () => {

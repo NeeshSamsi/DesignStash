@@ -83,7 +83,9 @@ describe('starting a copy', () => {
     render(<Harness />)
     fireEvent.click(screen.getByText('add files'))
     await waitFor(() =>
-      expect(api.sent(IPC_CHANNELS.COPY_START)).toEqual([{ paths: ['/a/one.psd', '/a/two.psd'] }])
+      expect(api.sent(IPC_CHANNELS.COPY_START)).toEqual([
+        { paths: ['/a/one.psd', '/a/two.psd'], via: 'add_files' }
+      ])
     )
     expect(await screen.findByText('12 of 40 copied')).toBeTruthy()
   })
@@ -98,7 +100,9 @@ describe('starting a copy', () => {
     render(<Harness />)
     fireEvent.click(screen.getByText('add folder'))
     await waitFor(() =>
-      expect(api.sent(IPC_CHANNELS.COPY_START)).toEqual([{ paths: ['/Users/ada/Client mockups'] }])
+      expect(api.sent(IPC_CHANNELS.COPY_START)).toEqual([
+        { paths: ['/Users/ada/Client mockups'], via: 'add_folder' }
+      ])
     )
   })
 
@@ -255,7 +259,9 @@ describe('the widget', () => {
     render(<Harness />)
     api.push(IPC_CHANNELS.COPY_PROGRESS, progress({ state: 'cancelled', undoEntryId: 21 }))
     fireEvent.click(await screen.findByRole('button', { name: 'Undo all' }))
-    await waitFor(() => expect(api.sent(IPC_CHANNELS.UNDO_ENTRY)).toEqual([{ id: 21 }]))
+    await waitFor(() =>
+      expect(api.sent(IPC_CHANNELS.UNDO_ENTRY)).toEqual([{ id: 21, via: 'toast' }])
+    )
     await waitFor(() =>
       expect(toasts.toast).toHaveBeenCalledWith({
         variant: 'success',
@@ -279,7 +285,8 @@ describe('the widget', () => {
     await waitFor(() =>
       expect(toasts.toast).toHaveBeenCalledWith({
         variant: 'error',
-        message: 'Changed since. Use ⌘Z'
+        message: 'Changed since. Use ⌘Z',
+        report: false
       })
     )
     expect(screen.getByText(/Copying stopped/)).toBeTruthy()
@@ -428,7 +435,7 @@ describe('drops', () => {
     installApi(base())
     render(<Harness />)
     fire(dragEvent('dragenter', [{ kind: 'file', type: '' }]))
-    expect(screen.getByText('Drop PSDs or zips to add them')).toBeTruthy()
+    expect(screen.getByText('Drop a PSD or zip to add it')).toBeTruthy()
     fire(dragEvent('dragleave', []))
     expect(document.querySelector('[data-ds="DropOverlay"]')).toBeNull()
   })
@@ -449,15 +456,15 @@ describe('drops', () => {
     installApi(base())
     render(<Harness />)
     fire(dragEvent('dragenter', [{ kind: 'file', type: '' }]))
-    expect(await screen.findByText('Drop to add them to To sort')).toBeTruthy()
-    expect(screen.getByText('They’ll join the 38 mockups already waiting.')).toBeTruthy()
+    expect(await screen.findByText('Drop to add it to To sort')).toBeTruthy()
+    expect(screen.getByText('It’ll join the 38 mockups already waiting.')).toBeTruthy()
   })
 
   it('non-PSDs are rejected while dragging', () => {
     installApi(base())
     render(<Harness />)
     fire(dragEvent('dragenter', [{ kind: 'file', type: 'image/png' }]))
-    expect(screen.getByText('Those aren’t PSDs or zips')).toBeTruthy()
+    expect(screen.getByText('That isn’t a PSD or zip')).toBeTruthy()
     expect(document.querySelector('[data-ds="DropOverlay"]')?.getAttribute('data-state')).toBe(
       'rejected'
     )
@@ -483,7 +490,7 @@ describe('drops', () => {
     fire(dragEvent('dragenter', [{ kind: 'file', type: '' }]))
     fire(dragEvent('drop', [{ kind: 'file', type: '' }], [psd, new File([''], 'x.png')]))
     await waitFor(() =>
-      expect(api.sent(IPC_CHANNELS.COPY_START)).toEqual([{ paths: ['/drop/a.psd'] }])
+      expect(api.sent(IPC_CHANNELS.COPY_START)).toEqual([{ paths: ['/drop/a.psd'], via: 'drop' }])
     )
     expect(document.querySelector('[data-ds="DropOverlay"]')).toBeNull()
   })
@@ -499,7 +506,9 @@ describe('drops', () => {
     ]
     fire(drop)
     await waitFor(() =>
-      expect(api.sent(IPC_CHANNELS.COPY_START)).toEqual([{ paths: ['/drop/Device Mockups 2.0'] }])
+      expect(api.sent(IPC_CHANNELS.COPY_START)).toEqual([
+        { paths: ['/drop/Device Mockups 2.0'], via: 'drop' }
+      ])
     )
     expect(toasts.toast).not.toHaveBeenCalled()
   })
@@ -512,7 +521,7 @@ describe('drops', () => {
     await waitFor(() => expect(toasts.toast).toHaveBeenCalled())
     expect(toasts.toast).toHaveBeenCalledWith(
       expect.objectContaining({
-        message: 'Those aren’t PSDs or zips',
+        message: 'That isn’t a PSD or zip',
         description: 'DesignStash only takes .psd, .psb and .zip files, so there’s nothing to add.'
       })
     )

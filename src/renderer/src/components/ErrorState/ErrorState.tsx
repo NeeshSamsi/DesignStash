@@ -4,6 +4,7 @@ import { HugeiconsIcon } from '@hugeicons/react'
 import { Banner } from '@renderer/components/Banner'
 import { cn } from '@renderer/lib/utils'
 import { Button } from '@renderer/components/Button'
+import { REPORT_THIS, useReportThis } from '@renderer/lib/report-this'
 import { ERROR_STATE_DEFAULTS, type ErrorStateContractProps } from './ErrorState.types'
 import { errorStateVariants } from './ErrorState.variants'
 
@@ -27,6 +28,7 @@ const DEFAULT_SECONDARY = { page: 'Check your stash', 'full-window': 'Quit' } as
  * Figma: https://www.figma.com/design/fB8PHTrzz89lAQOhXbsHMK/DesignStash?node-id=214-666
  * Plain language only: `code` is accepted for the contract but never rendered, and `showDetails`
  * (off by default) offers a Copy report button instead of printing codes, traces or paths.
+ * Report this opens the feedback dialog with this error filled in, wherever the app can open it.
  */
 export function ErrorState({
   className,
@@ -40,6 +42,7 @@ export function ErrorState({
   // `props.code` is deliberately never read: nothing technical is shown.
   const props = { ...ERROR_STATE_DEFAULTS, showDetails: false, ...rest }
   const retry = retryLabel ?? DEFAULT_RETRY[props.variant]
+  const report = useReportThis(props.title)
 
   if (props.variant === 'inline') {
     return (
@@ -54,6 +57,7 @@ export function ErrorState({
           {...(props.showSecondary && secondaryLabel ? { secondaryLabel } : {})}
           {...(onSecondary ? { onSecondary } : {})}
           dismissible={false}
+          showReport={props.showReport}
         />
       </div>
     )
@@ -86,6 +90,11 @@ export function ErrorState({
       </h1>
       <p className="type-body-sm-regular text-muted-foreground">{props.message}</p>
       <div className="flex items-start gap-2">
+        {props.showReport && report && (
+          <Button variant="ghost" size="sm" onClick={report}>
+            {REPORT_THIS}
+          </Button>
+        )}
         {secondary && (
           <Button variant="secondary" size="sm" onClick={onSecondary}>
             {secondary}

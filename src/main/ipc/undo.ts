@@ -1,5 +1,7 @@
 import { IPC_CHANNELS } from '@shared/ipc'
 import type { UndoRunResult } from '@shared/ipc/undo'
+import { TELEMETRY_EVENTS } from '@shared/telemetry'
+import { undoKind } from '../telemetry/events'
 import type { HandlerContext } from './context'
 import { countsChanged, mockupsTouched } from './library-effects'
 import { registerIpcHandler } from './register'
@@ -18,10 +20,23 @@ export function registerUndoHandlers(ctx: HandlerContext): void {
     return result
   }
 
-  registerIpcHandler(IPC_CHANNELS.UNDO_RUN, async () => ran(await undo.history.undo()))
+  /** Telemetry: an undo that ran, by the kind of action and how it was asked for. Redo is not counted. */
+  const used = (result: UndoRunResult, via: string | undefined): UndoRunResult => {
+    if (result.status === 'done') {
+      ctx.telemetry.get().track(TELEMETRY_EVENTS.UNDO_USED, {
+        kind: undoKind(result.label),
+        ...(via ? { via } : {})
+      })
+    }
+    return result
+  }
+
+  registerIpcHandler(IPC_CHANNELS.UNDO_RUN, async (args) =>
+    ran(used(await undo.history.undo(), args?.via))
+  )
   registerIpcHandler(IPC_CHANNELS.REDO_RUN, async () => ran(await undo.history.redo()))
-  registerIpcHandler(IPC_CHANNELS.UNDO_ENTRY, async ({ id }) =>
-    ran(await undo.history.undoEntry(id))
+  registerIpcHandler(IPC_CHANNELS.UNDO_ENTRY, async ({ id, via }) =>
+    ran(used(await undo.history.undoEntry(id), via))
   )
   registerIpcHandler(IPC_CHANNELS.UNDO_CONTEXT, ({ context }) => undo.setContext(context))
   registerIpcHandler(IPC_CHANNELS.UNDO_FIELD, ({ direction }) => undo.editField(direction))

@@ -315,8 +315,13 @@ export class ModelDownloader {
     return true
   }
 
-  /** Remove every set-aside model for good. */
-  async purgeSetAside(): Promise<void> {
+  /** Remove every set-aside model for good, or just `id`'s. Never touches an installed model. */
+  async purgeSetAside(id?: string): Promise<void> {
+    if (id !== undefined) {
+      assertSafeId(id)
+      await fs.rm(this.asidePath(id), { recursive: true, force: true })
+      return
+    }
     for (const name of await this.folderNames()) {
       if (name.endsWith(ASIDE_SUFFIX)) await fs.rm(join(this.modelsDir, name), { recursive: true, force: true })
     }

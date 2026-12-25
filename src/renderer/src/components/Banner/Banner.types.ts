@@ -8,7 +8,8 @@ export const BANNER_CONTRACT = {
   figmaId: '214:777',
   figmaUrl: 'https://www.figma.com/design/fB8PHTrzz89lAQOhXbsHMK/DesignStash?node-id=214-777',
   section: '4 · Feedback & states',
-  description: 'Persistent inline message at the top of a view.',
+  description:
+    'Persistent inline message at the top of a view. An error banner also offers Report this (show-report in Figma; in code, wherever the app shell can open the dialog), opening the feedback dialog with Problem picked and the error and screen filled in.',
   code: 'components/Banner/Banner.tsx',
   axes: {
     tone: ['info', 'warning', 'error', 'success']
@@ -21,7 +22,8 @@ export const BANNER_CONTRACT = {
   disabled: false,
   booleans: {
     action: true,
-    dismissible: true
+    dismissible: true,
+    showReport: true
   },
   texts: {
     title: 'Title',
@@ -40,6 +42,8 @@ export interface BannerContractProps {
   action?: boolean
   /** Figma boolean. Default `true`. */
   dismissible?: boolean
+  /** Figma boolean. Default `true`. */
+  showReport?: boolean
   /** Figma text. Default "Title". */
   title?: string
   /** Figma text. Default "Message". */
@@ -51,6 +55,7 @@ export const BANNER_DEFAULTS = {
   tone: 'info',
   action: true,
   dismissible: true,
+  showReport: true,
   title: 'Title',
   message: 'Message'
 } satisfies BannerContractProps

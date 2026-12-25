@@ -33,7 +33,13 @@ const reply = (body: unknown, status = 200): FetchLike =>
 
 function make(
   fetch: FetchLike,
-  over: { dir?: string; version?: string; now?: () => Date; openExternal?: (url: string) => void } = {}
+  over: {
+    dir?: string
+    version?: string
+    now?: () => Date
+    openExternal?: (url: string) => void
+    onAnnounce?: (version: string) => void
+  } = {}
 ) {
   const settings = createSettingsStore(over.dir ?? dir())
   const openExternal = over.openExternal ?? vi.fn()
@@ -42,7 +48,8 @@ function make(
     currentVersion: over.version ?? '0.1.0',
     fetch,
     now: over.now ?? (() => NOW),
-    openExternal
+    openExternal,
+    ...(over.onAnnounce ? { onAnnounce: over.onAnnounce } : {})
   })
   return { svc, settings, openExternal }
 }
@@ -194,6 +201,35 @@ describe('GithubUpdateService', () => {
 
   it('treats a missing body as empty notes', async () => {
     expect(await make(reply(release({ body: null }))).svc.check()).toMatchObject({ notes: '' })
+  })
+})
+
+describe('announcing a new version (update_notice_shown)', () => {
+  it('announces an available version once per launch, however often it is checked', async () => {
+    const onAnnounce = vi.fn()
+    const { svc } = make(reply(release()), { onAnnounce })
+    await svc.check()
+    await svc.check()
+    await svc.checkIfDue()
+    expect(onAnnounce).toHaveBeenCalledTimes(1)
+    expect(onAnnounce).toHaveBeenCalledWith('0.2.0')
+  })
+
+  it('announces the version a launch finds already saved, without asking GitHub again', async () => {
+    const d = dir()
+    await make(reply(release()), { dir: d }).svc.check()
+    const onAnnounce = vi.fn()
+    const fetch = reply(release())
+    await make(fetch, { dir: d, onAnnounce }).svc.checkIfDue()
+    expect(fetch).not.toHaveBeenCalled()
+    expect(onAnnounce).toHaveBeenCalledWith('0.2.0')
+  })
+
+  it('says nothing when the app is up to date or the check failed', async () => {
+    const onAnnounce = vi.fn()
+    await make(reply(release()), { version: '0.2.0', onAnnounce }).svc.check()
+    await make(reply({}, 500), { onAnnounce }).svc.check()
+    expect(onAnnounce).not.toHaveBeenCalled()
   })
 })
 

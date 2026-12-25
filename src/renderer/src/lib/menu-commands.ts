@@ -25,7 +25,7 @@ const VIEWS: Partial<Record<MenuCommand, AppView>> = {
 /**
  * Runs a menu item the way its in-app control would. A menu item can't reach what a dialog
  * covers, just as a click can't: with Settings open only the Settings items work (they switch
- * its pane, or raise Report a problem over it), and with any other dialog open nothing does.
+ * its pane, or raise Send feedback over it), and with any other dialog open nothing does.
  * Edit › Undo and Redo go first: they act on the innermost context, an open flow's dialog included.
  */
 export function runMenuCommand(command: MenuCommand, actions: MenuActions): void {
@@ -45,8 +45,8 @@ export function runMenuCommand(command: MenuCommand, actions: MenuActions): void
     case 'about':
       ui.openSettings('about')
       return
-    case 'report-problem':
-      ui.openReport()
+    case 'send-feedback':
+      void ui.openReport()
       return
     case 'check-updates':
       ui.openSettings('about')

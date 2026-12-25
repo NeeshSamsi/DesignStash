@@ -22,7 +22,9 @@ describe('sniffing', () => {
 
   it('reads the line from the totals', () => {
     expect(sniffingLine({ total: 38, remaining: 7 })).toBe('Still sniffing 7 of 38')
-    expect(sniffingLine({ total: 38, remaining: 0 })).toBe('AI suggestions ready for all 38')
+    expect(sniffingLine({ total: 38, remaining: 0 })).toBe(
+      'AI suggestions ready for all 38 mockups'
+    )
     expect(sniffingLine(null)).toBeUndefined()
     expect(sniffingLine({ total: 0, remaining: 0 })).toBeUndefined()
   })
@@ -32,6 +34,16 @@ describe('sniffing', () => {
     expect(aiTotals(items, null)).toEqual({ total: 3, remaining: 2 })
     expect(aiTotals(items, { total: 3, remaining: 1 })).toEqual({ total: 3, remaining: 1 })
     expect(aiTotals([item('off'), item('off')], { total: 2, remaining: 1 })).toBeNull()
+  })
+})
+
+describe('sniffing line at 1, 2 and 5', () => {
+  it('says the mockup, both mockups or all N mockups once suggestions are ready', () => {
+    expect([1, 2, 5].map((total) => sniffingLine({ total, remaining: 0 }))).toEqual([
+      'AI suggestions ready for the mockup',
+      'AI suggestions ready for both mockups',
+      'AI suggestions ready for all 5 mockups'
+    ])
   })
 })
 

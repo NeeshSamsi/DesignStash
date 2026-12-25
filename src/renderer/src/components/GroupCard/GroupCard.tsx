@@ -42,7 +42,7 @@ export function GroupCard({
   mergeHint = 'Merge into this pile',
   ...rest
 }: GroupCardProps) {
-  const { variant, state, showFolder, showReason, title, members, ...props } = {
+  const { variant, state, showFolder, showReason, showSuggested, title, members, ...props } = {
     ...GROUP_CARD_DEFAULTS,
     ...rest
   }
@@ -94,6 +94,7 @@ export function GroupCard({
             <Badge variant="primary">{mergeHint}</Badge>
           ) : (
             <>
+              {showSuggested && <Badge variant="info">Suggested</Badge>}
               <Badge variant="secondary">{mockups(total)}</Badge>
               {showReason && <Badge variant="outline">{reason}</Badge>}
             </>

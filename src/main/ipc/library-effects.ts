@@ -1,4 +1,5 @@
 import { IPC_CHANNELS } from '@shared/ipc'
+import { TELEMETRY_EVENTS } from '@shared/telemetry'
 import type { AiStatusEvent } from '@shared/ipc/ai-status'
 import { InferenceQueue } from '../ai/inference-queue'
 import { RunTimes } from '../ai/run-timing'
@@ -41,6 +42,15 @@ export function inferenceQueueFor(ctx: HandlerContext): InferenceQueue {
         settleDrafts(ctx, event.updates)
       },
       onVariations: (_pileId, mockupIds) => pushDrafts(ctx, mockupIds),
+      // Telemetry: how long the model took and how it went, with a reason when it wrote nothing. No text.
+      onFinished: (run) =>
+        ctx.telemetry.get().track(TELEMETRY_EVENTS.AI_SUGGESTION_FINISHED, {
+          model_id: run.modelId ?? 'none',
+          duration_ms: run.durationMs,
+          ok: run.ok,
+          ...(run.reason ? { reason: run.reason } : {}),
+          variant: run.variant
+        }),
       // Apple Intelligence switched off mid-session (H-1): a fresh provider and a fresh answer next time.
       onModelUnavailable: () =>
         void ctx.ai.modelUnavailable().catch((err: unknown) => console.error('[AI] Could not drop the model:', err))

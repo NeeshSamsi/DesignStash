@@ -200,7 +200,7 @@ export function Lightbox({
   return (
     <DialogPrimitive.Root open={open} onOpenChange={(next) => !next && onClose?.()}>
       <DialogPrimitive.Portal>
-        <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-overlay duration-(--duration-fast) data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0 motion-reduce:animate-none" />
+        <DialogPrimitive.Overlay className="app-no-drag fixed inset-0 z-50 bg-overlay duration-(--duration-fast) data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0 motion-reduce:animate-none" />
         <DialogPrimitive.Content
           data-ds="Lightbox"
           data-mode={props.mode}
@@ -229,7 +229,7 @@ export function Lightbox({
               onNext()
             }
           }}
-          className={cn('fixed inset-0 z-50 bg-transparent outline-none', classes)}
+          className={cn('app-no-drag fixed inset-0 z-50 bg-transparent outline-none', classes)}
         >
           {toolbar}
           {stage}

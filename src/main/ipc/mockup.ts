@@ -1,7 +1,9 @@
 import { IPC_CHANNELS } from '@shared/ipc'
+import { TELEMETRY_EVENTS } from '@shared/telemetry'
 import type { CoverChange } from '@shared/library'
 import { CoverService, type CoverServiceDeps } from '../library/cover-service'
 import { PileTitles } from '../library/pile-titles'
+import { positionBucket } from '../telemetry/events'
 import { pilesOf, undoEntry } from '../undo/undo-service'
 import type { HandlerContext } from './context'
 import { registerIpcHandler } from './register'
@@ -38,6 +40,10 @@ export function registerMockupHandlers(
         for (const id of args.ids) repo.mockups.setFavourite(id, args.favourite)
       }
     )
+    ctx.telemetry.get().track(TELEMETRY_EVENTS.MOCKUP_STARRED, {
+      on: args.favourite,
+      ...(args.from ? { from: args.from } : {})
+    })
     return { favourite: args.favourite, ...undoEntry(ctx.undo.record(record)) }
   })
 
@@ -72,22 +78,43 @@ export function registerMockupHandlers(
     })
   }
 
-  registerIpcHandler(IPC_CHANNELS.MOCKUP_OPEN_EXTERNAL, async (args) =>
-    library.openExternal(args.mockupId)
-  )
+  registerIpcHandler(IPC_CHANNELS.MOCKUP_OPEN_EXTERNAL, async (args) => {
+    const result = await library.openExternal(args.mockupId)
+    // Telemetry: where it was opened from, how it went, and (in a search) the place as a range.
+    const searching = args.searchActive === true
+    ctx.telemetry.get().track(TELEMETRY_EVENTS.PHOTOSHOP_OPENED, {
+      ...(args.from ? { from: args.from } : {}),
+      ok: result.opened,
+      ...(result.opened ? {} : { reason: result.reason }),
+      search_active: searching,
+      ...(searching && args.resultPosition !== undefined
+        ? { result_position_bucket: positionBucket(args.resultPosition) }
+        : {})
+    })
+    return result
+  })
 
   // A cover change is recorded only when it happened. The replaced cover stays on disk for Undo.
-  const coverChange = async (label: string, mockupId: number, run: () => Promise<CoverChange>) => {
+  const coverChange = async (
+    label: string,
+    mockupId: number,
+    source: 'file' | 'drop' | 'psd_preview',
+    run: () => Promise<CoverChange>
+  ) => {
     const { result, record } = await tracked(label, [mockupId], run)
-    return result.ok ? { ...result, ...undoEntry(ctx.undo.record(record)) } : result
+    if (!result.ok) return result
+    ctx.telemetry.get().track(TELEMETRY_EVENTS.COVER_REPLACED, { source })
+    return { ...result, ...undoEntry(ctx.undo.record(record)) }
   }
 
   registerIpcHandler(IPC_CHANNELS.MOCKUP_SET_COVER, (args) =>
-    coverChange('Replace cover', args.mockupId, () => covers.setCover(args.mockupId, args.filePath))
+    coverChange('Replace cover', args.mockupId, args.via ?? 'file', () =>
+      covers.setCover(args.mockupId, args.filePath)
+    )
   )
 
   registerIpcHandler(IPC_CHANNELS.MOCKUP_USE_EMBEDDED_COVER, (args) =>
-    coverChange('Use the PSD’s preview', args.mockupId, () =>
+    coverChange('Use the PSD’s preview', args.mockupId, 'psd_preview', () =>
       covers.useEmbeddedCover(args.mockupId)
     )
   )

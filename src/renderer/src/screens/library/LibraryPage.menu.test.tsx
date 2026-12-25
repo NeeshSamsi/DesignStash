@@ -163,7 +163,9 @@ describe('card menu', () => {
     fireEvent.contextMenu(cards()[0]!)
     fireEvent.click(await screen.findByRole('menuitem', { name: 'Open in Photoshop' }))
     await waitFor(() =>
-      expect(api.calls(IPC_CHANNELS.MOCKUP_OPEN_EXTERNAL)).toEqual([{ mockupId: 5 }])
+      expect(api.calls(IPC_CHANNELS.MOCKUP_OPEN_EXTERNAL)).toEqual([
+        { mockupId: 5, from: 'menu', searchActive: false }
+      ])
     )
     fireEvent.contextMenu(cards()[0]!)
     fireEvent.click(await screen.findByRole('menuitem', { name: /Edit details/ }))
@@ -180,7 +182,7 @@ describe('card menu', () => {
     fireEvent.click(await screen.findByRole('menuitem', { name: 'Star 2' }))
     await waitFor(() =>
       expect(api.calls(IPC_CHANNELS.MOCKUP_SET_FAVOURITE)).toEqual([
-        { ids: [1, 2], favourite: true }
+        { ids: [1, 2], favourite: true, from: 'menu' }
       ])
     )
   })
@@ -193,7 +195,9 @@ describe('trash', () => {
     await ready()
     fireEvent.contextMenu(cards()[0]!)
     fireEvent.click(await screen.findByRole('menuitem', { name: /Move to Trash/ }))
-    await waitFor(() => expect(api.calls(IPC_CHANNELS.MOCKUP_TRASH)).toEqual([{ ids: [1] }]))
+    await waitFor(() =>
+      expect(api.calls(IPC_CHANNELS.MOCKUP_TRASH)).toEqual([{ ids: [1], from: 'library' }])
+    )
     expect(useUiStore.getState().modal).toBeNull()
     await waitFor(() => expect(undoToast).toHaveBeenCalledTimes(1))
     expect(vi.mocked(undoToast).mock.calls[0]![0]).toBe('Moved to Trash')
@@ -213,7 +217,7 @@ describe('trash', () => {
     cards()[0]!.focus()
     fireEvent.keyDown(cards()[0]!, { key: 'Backspace', metaKey: true })
     await waitFor(() => expect(undoToast).toHaveBeenCalledTimes(1))
-    expect(api.calls(IPC_CHANNELS.MOCKUP_TRASH)).toEqual([{ ids: [1, 2] }])
+    expect(api.calls(IPC_CHANNELS.MOCKUP_TRASH)).toEqual([{ ids: [1, 2], from: 'library' }])
     expect(undoToast).toHaveBeenCalledWith('Moved to Trash', 14, '2 mockups')
   })
 
@@ -224,7 +228,9 @@ describe('trash', () => {
     fireEvent.click(cards()[0]!)
     cards()[0]!.focus()
     fireEvent.keyDown(cards()[0]!, { key: 'Backspace' })
-    await waitFor(() => expect(api.calls(IPC_CHANNELS.MOCKUP_TRASH)).toEqual([{ ids: [1] }]))
+    await waitFor(() =>
+      expect(api.calls(IPC_CHANNELS.MOCKUP_TRASH)).toEqual([{ ids: [1], from: 'library' }])
+    )
     fireEvent.click(cards()[1]!)
     cards()[1]!.focus()
     fireEvent.keyDown(cards()[1]!, { key: 'Backspace', metaKey: true })

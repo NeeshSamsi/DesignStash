@@ -1,4 +1,5 @@
 import { IPC_CHANNELS } from '@shared/ipc'
+import { TELEMETRY_EVENTS } from '@shared/telemetry'
 import type { NameChange } from '@shared/ipc/tags'
 import { NameTakenError } from '../db/repositories/tags'
 import { TagService } from '../db/tag-service'
@@ -44,10 +45,15 @@ export function registerTagHandlers(ctx: HandlerContext): void {
   // A name the category already has, whatever its casing, answers with that tag (as AI tags snap to
   // it). A person adding one the AI only suggested makes it theirs, and its category too (F-034).
   registerIpcHandler(IPC_CHANNELS.TAG_CREATE, (args) => {
+    const existing = repo.tags.getTagByNormalisedLabel(args.categoryId, args.label)
     const tag = repo.tags.claimTag(
-      repo.tags.getTagByNormalisedLabel(args.categoryId, args.label) ??
+      existing ??
         repo.tags.createTag({ label: args.label, categoryId: args.categoryId, createdBy: 'user' })
     )
+    // Telemetry: only a tag that did not exist before, and where it was made. Never its name.
+    if (!existing) {
+      ctx.telemetry.get().track(TELEMETRY_EVENTS.TAG_CREATED, args.from ? { from: args.from } : {})
+    }
     return { tagId: tag.id, label: tag.label, categoryId: tag.categoryId }
   })
 

@@ -139,7 +139,7 @@ describe('To sort', () => {
       updates: [{ mockupId: 1, status: 'ready' }],
       totals: { total: 38, remaining: 0 }
     })
-    expect(useHeaderSlot.getState().status).toBe('AI suggestions ready for all 38')
+    expect(useHeaderSlot.getState().status).toBe('AI suggestions ready for all 38 mockups')
     expect(screen.queryByText('Sniffing…')).toBeNull()
   })
 
@@ -188,6 +188,14 @@ describe('To stash', () => {
     expect(onLookOver).toHaveBeenCalledWith({ kind: 'from', unitId: 2 })
   })
 
+  it('To sort cards have no hover button', async () => {
+    setup(listOf(stash))
+    render(<InboxPage stage="to_sort" onSort={vi.fn()} />)
+    await screen.findByText('Single')
+    expect(card(2).querySelector('button')).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Look it over' })).toBeNull()
+  })
+
   it('Look them over opens on everything; Look over N on just the cards picked', async () => {
     setup(listOf(stash))
     const onLookOver = vi.fn()
@@ -208,7 +216,9 @@ describe('To stash', () => {
     render(<InboxPage stage="to_stash" />)
     await screen.findByText('Clay pile')
     fireEvent.click(screen.getByRole('button', { name: 'Toss these' }))
-    await waitFor(() => expect(sent(IPC_CHANNELS.INBOX_TOSS)).toEqual([{ ids: [1, 2] }]))
+    await waitFor(() =>
+      expect(sent(IPC_CHANNELS.INBOX_TOSS)).toEqual([{ ids: [1, 2], from: 'to_stash' }])
+    )
     expect(screen.queryByRole('alertdialog')).toBeNull()
     await waitFor(() =>
       expect(toasts.undoToast).toHaveBeenCalledWith('Tossed 2 mockups', 8, 'They’re in Trash')
@@ -243,7 +253,9 @@ describe('Add card', () => {
     render(<InboxPage stage="to_sort" />)
     await screen.findByText('file-1.psd')
     fireEvent.click(screen.getByRole('button', { name: 'Toss this haul' }))
-    await waitFor(() => expect(sent(IPC_CHANNELS.INBOX_TOSS)).toEqual([{ ids: [1, 2] }]))
+    await waitFor(() =>
+      expect(sent(IPC_CHANNELS.INBOX_TOSS)).toEqual([{ ids: [1, 2], from: 'to_sort' }])
+    )
     expect(screen.queryByRole('alertdialog')).toBeNull()
   })
 })

@@ -28,7 +28,12 @@ export const tagsContract = {
     response: z.object({ categories: z.array(TagsByCategorySchema) })
   },
   [IPC_CHANNELS.TAG_CREATE]: {
-    request: z.object({ label: z.string().trim().min(1), categoryId: z.number() }),
+    request: z.object({
+      label: z.string().trim().min(1),
+      categoryId: z.number(),
+      /** Where the tag was made, for telemetry. */
+      from: z.enum(['look_over', 'details', 'settings']).optional()
+    }),
     response: z.object({ tagId: z.number(), label: z.string(), categoryId: z.number() })
   },
   [IPC_CHANNELS.TAG_TREE]: {

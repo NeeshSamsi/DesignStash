@@ -7,6 +7,7 @@ export const IPC_CHANNELS = {
   UPDATES_INSTALL: 'updates:install',
   LICENCES_TEXT: 'app:licences',
   REPORT_COPY: 'app:report-copy',
+  REPORT_CAPTURE: 'app:report-capture',
   SETTINGS_GET: 'settings:get',
   SETTINGS_SET_LIBRARY_ROOT: 'settings:set-library-root',
   STASH_INFO: 'stash:info',

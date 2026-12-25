@@ -2,11 +2,13 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { IPC_CHANNELS } from '@shared/ipc'
 import { LookOverFlow } from '@renderer/screens/look-over'
+import { track } from '@renderer/telemetry'
 
 // Behaviour spec for the AI writing in Look it over (design/specs/look-over.md, L6), through the screen.
 
 const toasts = vi.hoisted(() => ({ toast: vi.fn(), undoToast: vi.fn() }))
 vi.mock('@renderer/stores/toastStore', () => toasts)
+vi.mock('@renderer/telemetry', () => ({ track: vi.fn() }))
 
 const ok = (data: unknown) => ({ success: true, data })
 const cover = { path: '/c.png', source: 'embedded', missing: false, width: 1600, height: 1200 }
@@ -98,7 +100,10 @@ async function start() {
   )
 }
 
-beforeEach(() => setup())
+beforeEach(() => {
+  setup()
+  vi.mocked(track).mockClear()
+})
 
 describe('Look it over · AI writing (L6)', () => {
   it('L6.1: opens on “Writing with AI…” with Fill it myself, and every field stays typeable', async () => {
@@ -198,6 +203,7 @@ describe('Look it over · AI writing (L6)', () => {
   it('L6.E1: Fill it myself starts the title from the file name, selected, and empties the rest', async () => {
     await start()
     fireEvent.click(screen.getByRole('button', { name: 'Fill it myself' }))
+    expect(track).toHaveBeenCalledWith('fill_it_myself')
     expect(invoke).toHaveBeenCalledWith(IPC_CHANNELS.LOOK_OVER_FILL_MYSELF, { mockupId: 11 })
     expect(line()?.textContent).toContain(
       'You’re filling this one in. Its variation starts from the file name.'
@@ -326,7 +332,7 @@ describe('Look it over · AI writing (L6)', () => {
     fireEvent.click(within(rail()).getByRole('button', { name: 'Review & stash pile' }))
     const stash = await screen.findByRole('button', { name: 'Stash pile (3)' })
     expect((stash as HTMLButtonElement).disabled).toBe(true)
-    expect(screen.getByText('Stash pile waits until 2 mockups’ suggestions arrive.')).toBeTruthy()
+    expect(screen.getByText('Stash pile waits until both mockups’ suggestions arrive.')).toBeTruthy()
     const fills = screen.getAllByRole('button', { name: 'Fill it myself' })
     expect(fills).toHaveLength(2)
     fireEvent.click(fills[0]!)
@@ -336,5 +342,40 @@ describe('Look it over · AI writing (L6)', () => {
       (screen.getByRole('button', { name: 'Stash pile (3)' }) as HTMLButtonElement).disabled
     ).toBe(false)
     expect(screen.queryByText(/Stash pile waits/)).toBeNull()
+  })
+})
+
+describe('Look it over · Written by AI mark (L1)', () => {
+  const marks = () => document.querySelectorAll('[data-slot="field-ai-written"]')
+  const single = (over: Record<string, unknown> = {}) => ({
+    units: [
+      { unitId: 1, kind: 'single', items: [item(1, 'single', { title: 'Clay phone', ...over })] }
+    ],
+    resume: { unitId: 1, mockupId: 1 }
+  })
+
+  it('shows on Title and Description while they hold the AI’s words, then goes per field as they are edited', async () => {
+    setup({}, single())
+    await start()
+    expect(marks()).toHaveLength(2)
+    expect(marks()[0]?.textContent).toBe('Written by AI')
+    fireEvent.change(description(), { target: { value: 'Mine.' } })
+    expect(marks()).toHaveLength(1)
+    expect(
+      document.querySelector('[data-slot="field-ai-written"]')?.closest('[data-ds="Field"]')
+        ?.textContent
+    ).toContain('Title')
+  })
+
+  it('is absent for a file-name title when the AI is off', async () => {
+    setup(
+      {
+        [IPC_CHANNELS.LOOK_OVER_SHOWING]: (p) =>
+          ok({ mockupId: (p as { mockupId: number }).mockupId, status: 'off' })
+      },
+      single({ ai: { status: 'off' } })
+    )
+    await start()
+    expect(marks()).toHaveLength(0)
   })
 })

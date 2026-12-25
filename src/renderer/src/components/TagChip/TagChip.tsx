@@ -65,8 +65,11 @@ function RemoveButton({
         onRemove?.()
       }}
       className={cn(
-        'size-4 shrink-0 cursor-pointer items-center justify-center text-muted-foreground outline-none hover:text-foreground group-focus-within/chip:inline-flex group-hover/chip:inline-flex',
-        marked ? 'inline-flex text-error' : 'hidden'
+        // Collapsed to nothing (the negative margin takes back the chip's gap) and grown in on hover or focus.
+        'inline-flex h-4 shrink-0 cursor-pointer items-center justify-center overflow-hidden text-muted-foreground outline-none hover:text-foreground motion-safe:transition-all motion-safe:duration-(--duration-fast) motion-safe:ease-out',
+        marked
+          ? 'ml-0 w-4 text-error opacity-100'
+          : '-ml-1 w-0 opacity-0 group-focus-within/chip:ml-0 group-focus-within/chip:w-4 group-focus-within/chip:opacity-100 group-hover/chip:ml-0 group-hover/chip:w-4 group-hover/chip:opacity-100'
       )}
     >
       <HugeiconsIcon icon={Cancel01Icon} strokeWidth={ICON_STROKE} className="size-4" />

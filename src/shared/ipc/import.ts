@@ -96,7 +96,11 @@ export type CopyProgress = z.infer<typeof CopyProgressSchema>
 export const importContract = {
   // The resumable copy queue. New drops join the haul that is running.
   [IPC_CHANNELS.COPY_START]: {
-    request: z.object({ paths: z.array(z.string()).min(1) }),
+    request: z.object({
+      paths: z.array(z.string()).min(1),
+      /** How the haul began, for telemetry: a drop, Add files or Add folder. */
+      via: z.enum(['drop', 'add_files', 'add_folder']).optional()
+    }),
     response: CopyStatusSchema
   },
   [IPC_CHANNELS.COPY_STATUS]: {

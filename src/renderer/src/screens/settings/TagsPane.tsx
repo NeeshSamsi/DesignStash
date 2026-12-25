@@ -55,13 +55,16 @@ export function TagsPane() {
         change.categoryLabel === undefined
           ? `There’s already a category called “${change.label}”`
           : `“${change.label}” is already a tag in ${change.categoryLabel}`,
-      description
+      description,
+      report: false
     })
     throw new Error('That name is taken')
   }
 
   const addTag = async (categoryId: number, label: string) => {
-    await run('Couldn’t add that tag', () => ipc(IPC_CHANNELS.TAG_CREATE, { label, categoryId }))
+    await run('Couldn’t add that tag', () =>
+      ipc(IPC_CHANNELS.TAG_CREATE, { label, categoryId, from: 'settings' })
+    )
     await load()
   }
   const moveTag = async (tagId: number, categoryId: number) => {

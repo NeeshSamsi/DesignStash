@@ -105,8 +105,8 @@ describe('building a board', () => {
     expect(toSortBoard(fixture(), 'b1')).toEqual({
       batchId: 'b1',
       groups: [
-        { id: 'phones', memberIds: [1, 2, 3, 4] },
-        { id: 'mugs', memberIds: [5, 6, 7] }
+        { id: 'phones', memberIds: [1, 2, 3, 4], suggested: true },
+        { id: 'mugs', memberIds: [5, 6, 7], suggested: true }
       ],
       singletonIds: [8, 9, 10]
     })
@@ -1087,5 +1087,78 @@ describe('a board opened on a few, put back into the whole (Sort 3, F-049)', () 
       groups: [{ id: 'phones', memberIds: [2, 1] }],
       singletonIds: [3]
     })
+  })
+})
+
+describe('suggested piles (S1)', () => {
+  const suggested = (s: BoardState) => s.piles.filter((p) => p.suggested).map((p) => p.id)
+
+  it('marks the piles the app proposed, and no others', () => {
+    const s = fixture()
+    expect(suggested(s)).toEqual(['phones', 'mugs'])
+    const made = run(s, click(8), click(9, { meta: true }), { type: 'new-pile' })
+    expect(suggested(made)).toEqual(['phones', 'mugs'])
+    expect(made.piles[0]!.suggested).toBeUndefined()
+  })
+
+  it('keeps the mark through a save and restore, and loads boards saved without it', () => {
+    const s = fixture()
+    const saved = toSortBoard(s, 'b1')
+    expect(saved.groups.map((g) => g.suggested)).toEqual([true, true])
+    const all = Object.values(s.tiles).map((t) => member(t.id, t.fileName, t.folderTrail))
+    expect(suggested(boardFromSaved(saved, all))).toEqual(['phones', 'mugs'])
+    const old = { ...saved, groups: saved.groups.map(({ id, memberIds }) => ({ id, memberIds })) }
+    expect(suggested(boardFromSaved(old, all))).toEqual([])
+  })
+
+  it('goes once a tile is moved out of the pile', () => {
+    expect(suggested(run(fixture(), click(6), { type: 'take-out' }))).toEqual(['phones'])
+  })
+
+  it('goes once a tile is moved in', () => {
+    expect(
+      suggested(
+        run(fixture(), click(8), { type: 'move-to', destination: { kind: 'pile', pileId: 'mugs' } })
+      )
+    ).toEqual(['phones'])
+  })
+
+  it('goes from a pile that is merged into, and the source pile is gone', () => {
+    const s = run(fixture(), { type: 'merge', targetId: 'phones', sourceIds: ['mugs'] })
+    expect(s.piles.map((p) => p.id)).toEqual(['phones'])
+    expect(suggested(s)).toEqual([])
+  })
+
+  it('goes once the top is put on another tile', () => {
+    const s = run(fixture(), { type: 'put-on-top', tileId: 3 })
+    expect(suggested(s)).toEqual(['mugs'])
+  })
+
+  it('stays when nothing about the pile changed', () => {
+    const s = run(fixture(), click(1), { type: 'put-on-top' }, click(8), { type: 'take-out' })
+    expect(suggested(s)).toEqual(['phones', 'mugs'])
+  })
+
+  it('comes back with Undo and goes again with Redo', () => {
+    const edited = run(fixture(), { type: 'put-on-top', tileId: 3 })
+    expect(suggested(run(edited, { type: 'undo' }))).toEqual(['phones', 'mugs'])
+    expect(suggested(run(edited, { type: 'undo' }, { type: 'redo' }))).toEqual(['mugs'])
+  })
+
+  it('keeps the mark on a pile put back into the whole by Finish later', () => {
+    const whole = {
+      batchId: 'to-sort',
+      groups: [
+        { id: 'a', memberIds: [1, 2], suggested: true },
+        { id: 'b', memberIds: [3, 4, 5], suggested: true }
+      ],
+      singletonIds: []
+    }
+    const part = { batchId: 'to-sort', groups: [{ id: 'c', memberIds: [5, 1] }], singletonIds: [] }
+    const merged = mergeBoard(whole, part, () => 'fresh')
+    expect(merged.groups).toEqual([
+      { id: 'b', memberIds: [3, 4], suggested: true },
+      { id: 'c', memberIds: [5, 1] }
+    ])
   })
 })

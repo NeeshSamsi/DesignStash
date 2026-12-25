@@ -7,6 +7,7 @@ import {
   keepDropped,
   overallPercent,
   overlayFor,
+  rejectedTitle,
   processed,
   remainingText,
   rowDetail,
@@ -329,6 +330,52 @@ describe('where a drop lands', () => {
   it('nothing lands under Settings or another dialog', () => {
     expect(dropTarget('all', { settingsOpen: true, modalOpen: false })).toBe('none')
     expect(dropTarget('to-sort', { settingsOpen: false, modalOpen: true })).toBe('none')
+  })
+})
+
+describe('overlay copy agrees with what was dragged (1, 2 and 5)', () => {
+  const base = { target: 'my-stash', verdict: 'ok', copying: false, count: 1, waiting: 0 } as const
+  const at = (count: number, over: Partial<Parameters<typeof overlayFor>[0]> = {}) =>
+    overlayFor({ ...base, count, ...over })
+
+  it('My Stash', () => {
+    expect([1, 2, 5].map((n) => at(n)?.title)).toEqual([
+      'Drop a PSD or zip to add it',
+      'Drop PSDs or zips to add them',
+      'Drop PSDs or zips to add them'
+    ])
+  })
+
+  it('To sort, joining one mockup or many', () => {
+    const sort = (n: number, waiting: number) => at(n, { target: 'to-sort', waiting })
+    expect([1, 2, 5].map((n) => sort(n, 0))).toEqual(
+      [
+        ['Drop to add it to To sort', 'It’ll wait here until you sort it.'],
+        ['Drop to add them to To sort', 'They’ll wait here until you sort them.'],
+        ['Drop to add them to To sort', 'They’ll wait here until you sort them.']
+      ].map(([title, description]) => ({ state: 'drag-over', title, description }))
+    )
+    expect(sort(1, 1)?.description).toBe('It’ll join the mockup already waiting.')
+    expect(sort(2, 2)?.description).toBe('They’ll join the 2 mockups already waiting.')
+    expect(sort(5, 5)?.description).toBe('They’ll join the 5 mockups already waiting.')
+  })
+
+  it('rejected, and queued while copying', () => {
+    expect([1, 2, 5].map((n) => at(n, { verdict: 'rejected' })?.title)).toEqual([
+      'That isn’t a PSD or zip',
+      'Those aren’t PSDs or zips',
+      'Those aren’t PSDs or zips'
+    ])
+    expect([1, 2, 5].map((n) => at(n, { copying: true })?.description)).toEqual([
+      'It joins the files already copying, then lands in To sort.',
+      'They join the files already copying, then land in To sort.',
+      'They join the files already copying, then land in To sort.'
+    ])
+    expect([1, 2, 5].map(rejectedTitle)).toEqual([
+      'That isn’t a PSD or zip',
+      'Those aren’t PSDs or zips',
+      'Those aren’t PSDs or zips'
+    ])
   })
 })
 

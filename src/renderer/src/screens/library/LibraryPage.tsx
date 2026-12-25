@@ -34,7 +34,7 @@ import { filterChips, toggleCategory } from '@renderer/lib/tag-filter'
 import { useShortcut } from '@renderer/lib/shortcuts'
 import { ipcUndoRoutes, useUndoLabels } from '@renderer/lib/undo-router'
 import { useDetailEffects } from '@renderer/stores/detailEffectsStore'
-import { useDetailsStore } from '@renderer/stores/detailsStore'
+import { noteDetailsOrigin, useDetailsStore } from '@renderer/stores/detailsStore'
 import { useLibraryStore } from '@renderer/stores/libraryStore'
 import { useUiStore } from '@renderer/stores/uiStore'
 import { CardMenu, type MenuTarget } from './CardMenu'
@@ -45,6 +45,7 @@ import { WaitingToSortStrip } from './WaitingToSortStrip'
 import { useLibraryActions } from './useLibraryActions'
 import { useLibraryData } from './useLibraryData'
 import { useLibraryPiles } from './useLibraryPiles'
+import { useFilterTelemetry } from './use-filter-telemetry'
 import { coverUrl } from '@shared/cover-url'
 import type { InboxItem } from '@shared/inbox'
 
@@ -121,6 +122,12 @@ export default function LibraryPage({
   const searching = query.trim() !== ''
   const filterCount = tagFilter.length + categoryIds.length
   const filtering = filterCount > 0
+  useFilterTelemetry({
+    tags: tagFilter.length,
+    categories: categoryIds.length,
+    starredOnly,
+    searching
+  })
 
   const state: MockupGridState =
     !loaded && !failed
@@ -300,11 +307,14 @@ export default function LibraryPage({
   }
 
   const menuActions = {
-    openInPhotoshop: (item: LibraryItem) => void openInPhotoshop(item),
-    editDetails,
+    openInPhotoshop: (item: LibraryItem) => void openInPhotoshop(item, 'menu'),
+    editDetails: (item: LibraryItem) => {
+      noteDetailsOrigin('menu')
+      editDetails(item)
+    },
     openPile: (item: LibraryItem) => openPileFor(item),
     star: (targets: LibraryItem[], favourite: boolean) =>
-      void actions.setFavouriteFor(targets, favourite),
+      void actions.setFavouriteFor(targets, favourite, 'menu'),
     trash: (targets: LibraryItem[]) => void actions.trash(targets),
     newPile,
     disband: (item: LibraryItem) => void piles.disband([item]),
@@ -389,6 +399,9 @@ export default function LibraryPage({
           onDoubleClick={onDoubleClick}
           onContextMenu={onContextMenu}
           onKeyDown={onKeyDown}
+          // Telemetry: the sidebar opens from whichever of these reached the card last.
+          onKeyDownCapture={() => noteDetailsOrigin('keyboard')}
+          onPointerDownCapture={() => noteDetailsOrigin('card')}
           onMouseUp={onMouseUp}
           noResults={
             <EmptyState
@@ -432,12 +445,14 @@ export default function LibraryPage({
                       : coverDisplay(item, selection.isSelected(key))
                 }
                 {...(target ? { dropHint: dropHint(drag.items, item) } : {})}
-                onToggleFavourite={(favourite) => void actions.setFavouriteFor([item], favourite)}
+                onToggleFavourite={(favourite) =>
+                  void actions.setFavouriteFor([item], favourite, 'card')
+                }
                 onMore={(event) => {
                   const box = event.currentTarget.getBoundingClientRect()
                   openMenuFor(item, { x: box.left, y: box.bottom })
                 }}
-                onOpenInPhotoshop={() => void openInPhotoshop(item)}
+                onOpenInPhotoshop={() => void openInPhotoshop(item, 'card')}
                 onEditDetails={() => editDetails(item)}
               />
             )

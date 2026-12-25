@@ -1333,3 +1333,78 @@ describe('a model that stops being able to run mid-session (H-1)', () => {
   })
 })
 
+
+describe('reporting each finished suggestion (onFinished)', () => {
+  type Finished = Parameters<NonNullable<ConstructorParameters<typeof InferenceQueue>[0]['onFinished']>>[0]
+
+  it('reports a suggestion that landed: the model, how long it took, and whether it was a variant', async () => {
+    let now = 0
+    const stub = stubProvider(async (input) => {
+      now += 4_000
+      return result(input.fileName)
+    })
+    const finished: Finished[] = []
+    const queue = queueWith(stub.provider, {
+      model: () => 'qwen3-vl-4b',
+      now: () => now,
+      onFinished: (f) => finished.push(f)
+    })
+    const top = imported('Tape', { stage: 'to_stash' })
+    const variant = imported('Tape 2', { stage: 'to_stash', groupId: top.id })
+    const alone = imported('Solo')
+    await queue.enqueue([alone.id, variant.id])
+    await queue.idle()
+    expect(finished).toEqual([
+      { modelId: 'qwen3-vl-4b', durationMs: 4_000, ok: true, variant: false },
+      { modelId: 'qwen3-vl-4b', durationMs: 4_000, ok: true, variant: true }
+    ])
+  })
+
+  it('reports why a suggestion could not be written, in words that carry no text', async () => {
+    const cannotStart = () => new LlamaStartError('llama-server exited while loading (code 1).')
+    const finished: Finished[] = []
+    const queue = queueWith(stubProvider(() => Promise.reject(cannotStart())).provider, {
+      model: () => 'qwen3-vl-4b',
+      onFinished: (f) => finished.push(f)
+    })
+    await queue.enqueue([imported('a').id])
+    await queue.idle()
+    const bad = queueWith(stubProvider(() => ({ nonsense: true }) as never).provider, {
+      model: () => 'qwen3-vl-4b',
+      onFinished: (f) => finished.push(f)
+    })
+    await bad.enqueue([imported('b').id])
+    await bad.idle()
+    expect(finished.map(({ ok, reason }) => ({ ok, reason }))).toEqual([
+      { ok: false, reason: 'runtime_failed' },
+      { ok: false, reason: 'bad_reply' }
+    ])
+  })
+
+  it('reports a hard stop, and says nothing for a mockup the person filled in', async () => {
+    const stuck = later<InferenceResult>()
+    const stub = stubProvider(() => stuck.promise)
+    const stop = vi.fn(async () => stuck.resolve(Promise.reject(new Error('stopped')) as never))
+    const set: (() => void)[] = []
+    const finished: Finished[] = []
+    const queue = queueWith(
+      { ...stub.provider, stop },
+      {
+        model: () => 'qwen3-vl-4b',
+        now: () => 0,
+        timer: (_ms, fire) => {
+          set.push(fire)
+          return () => {}
+        },
+        onFinished: (f) => finished.push(f)
+      }
+    )
+    await queue.enqueue([imported('a').id])
+    await vi.waitFor(() => expect(set).toHaveLength(1))
+    set[0]!()
+    await queue.idle()
+    expect(finished).toEqual([
+      { modelId: 'qwen3-vl-4b', durationMs: 0, ok: false, reason: 'hard_stop', variant: false }
+    ])
+  })
+})

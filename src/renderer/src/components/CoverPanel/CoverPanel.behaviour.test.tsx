@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen } from '@testing-library/react'
 import { COVER_MAX_BYTES } from '@shared/cover-fit'
+import { useUiStore } from '@renderer/stores/uiStore'
 import { CoverPanel, type CoverPanelProps } from './CoverPanel'
 
 // Behaviour spec for the cover panel — see design/specs/cover.md.
@@ -99,7 +100,7 @@ describe('CoverPanel · cover image', () => {
     expect(input.accept).toBe('image/png,image/jpeg,image/webp')
     const file = png()
     fireEvent.change(input, { target: { files: [file] } })
-    expect(onCover).toHaveBeenCalledWith(file)
+    expect(onCover).toHaveBeenCalledWith(file, 'file')
     // The panel only swaps the image when its parent passes the new coverSrc.
     expect(coverImg(container)?.getAttribute('src')).toBe('file:///old.png')
   })
@@ -130,7 +131,7 @@ describe('CoverPanel · cover image', () => {
     const files = [png('a.png'), png('b.png'), png('c.png')]
     fireEvent.drop(root, { dataTransfer: dragData(...files) })
     expect(onCover).toHaveBeenCalledOnce()
-    expect(onCover).toHaveBeenCalledWith(files[0])
+    expect(onCover).toHaveBeenCalledWith(files[0], 'drop')
     expect(screen.getByText('We’ll use the first image (3 files)')).not.toBeNull()
     expect(overlay(container)).toBeNull()
   })
@@ -140,7 +141,7 @@ describe('CoverPanel · cover image', () => {
     renderPanel({ onCover })
     const file = png('pasted.png')
     fireEvent.paste(document, { clipboardData: { files: [file] } })
-    expect(onCover).toHaveBeenCalledWith(file)
+    expect(onCover).toHaveBeenCalledWith(file, 'file')
   })
 
   it('leaves a paste alone when it is aimed at a text field or carries no image', () => {
@@ -174,6 +175,10 @@ describe('CoverPanel · cover image', () => {
     const banner = container.querySelector('[data-ds="Banner"]')!
     expect(banner.getAttribute('data-tone')).toBe('error')
     expect(screen.getByText('We couldn’t use that image')).not.toBeNull()
+    // Another file fixes it, so it isn't one to report, even where the app could.
+    useUiStore.setState({ reportHost: true })
+    expect(screen.queryByRole('button', { name: 'Report this' })).toBeNull()
+    useUiStore.setState({ reportHost: false })
     expect(
       screen.getByText(
         'Your cover hasn’t changed. Try another file (PNG, JPG or WebP, up to 25 MB).'

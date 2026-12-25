@@ -9,7 +9,7 @@ export const ERROR_STATE_CONTRACT = {
   figmaUrl: 'https://www.figma.com/design/fB8PHTrzz89lAQOhXbsHMK/DesignStash?node-id=214-666',
   section: '4 · Feedback & states',
   description:
-    'What failed, why, and what to do; every IPC {code, message} surfaces here or in a Toast. inline matches Banner: neutral surface-2 card, border/subtle, 3px left accent in border/error (no tinted fill).',
+    'What failed, why, and what to do; every IPC {code, message} surfaces here or in a Toast. inline matches Banner: neutral surface-2 card, border/subtle, 3px left accent in border/error (no tinted fill). Report this (show-report in Figma; in code, wherever the app shell can open the dialog) sits left of the actions and opens the feedback dialog with this error filled in.',
   code: 'components/ErrorState/ErrorState.tsx',
   axes: {
     variant: ['inline', 'page', 'full-window']
@@ -22,7 +22,8 @@ export const ERROR_STATE_CONTRACT = {
   disabled: false,
   booleans: {
     showDetails: true,
-    showSecondary: true
+    showSecondary: true,
+    showReport: true
   },
   texts: {
     title: 'Couldn’t load your library',
@@ -42,6 +43,8 @@ export interface ErrorStateContractProps {
   showDetails?: boolean
   /** Figma boolean. Default `true`. */
   showSecondary?: boolean
+  /** Figma boolean. Default `true`. */
+  showReport?: boolean
   /** Figma text. Default "Couldn’t load your library". */
   title?: string
   /** Figma text. Default "The database is busy. Try again in a moment.". */
@@ -55,6 +58,7 @@ export const ERROR_STATE_DEFAULTS = {
   variant: 'inline',
   showDetails: true,
   showSecondary: true,
+  showReport: true,
   title: 'Couldn’t load your library',
   message: 'The database is busy. Try again in a moment.',
   code: 'A report is ready to copy if you need to ask for help.'

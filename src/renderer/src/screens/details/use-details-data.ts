@@ -20,6 +20,7 @@ import {
   type DetailForm
 } from './detail-edits'
 import { syncLibrary } from './library-sync'
+import { searchContext } from '@renderer/lib/search-context'
 import { noteEdit, onEditUndo, takeRestored } from './discarded-edit'
 import { useDetailsStore } from '@renderer/stores/detailsStore'
 import { disbandPile } from './pile-actions'
@@ -274,7 +275,7 @@ export function useDetailsData(id: number) {
       )
     set(favourite)
     const res = await window.api
-      .invoke(IPC_CHANNELS.MOCKUP_SET_FAVOURITE, { ids: [item.id], favourite })
+      .invoke(IPC_CHANNELS.MOCKUP_SET_FAVOURITE, { ids: [item.id], favourite, from: 'details' })
       .catch(() => null)
     if (res?.success) void syncLibrary()
     else set(!favourite)
@@ -285,7 +286,11 @@ export function useDetailsData(id: number) {
     const target = mockupId ?? detail?.item.id
     if (target === undefined) return
     const res = await window.api
-      .invoke(IPC_CHANNELS.MOCKUP_OPEN_EXTERNAL, { mockupId: target })
+      .invoke(IPC_CHANNELS.MOCKUP_OPEN_EXTERNAL, {
+        mockupId: target,
+        from: 'details',
+        ...searchContext(target)
+      })
       .catch(() => null)
     if (!res?.success) setPhotoshop({ reason: 'failed', mockupId: target })
     else if (!res.data.opened) setPhotoshop({ reason: res.data.reason, mockupId: target })
@@ -349,14 +354,15 @@ export function useDetailsData(id: number) {
     }
   }
 
-  const replaceCover = (file: File) => {
+  const replaceCover = (file: File, via: 'file' | 'drop' = 'file') => {
     const id = detail?.item.id
     if (id === undefined) return
     void changeCover(async () => {
       const res = await window.api
         .invoke(IPC_CHANNELS.MOCKUP_SET_COVER, {
           mockupId: id,
-          filePath: window.api.getPathForFile(file)
+          filePath: window.api.getPathForFile(file),
+          via
         })
         .catch(() => null)
       return res?.success ? res.data : null
@@ -395,7 +401,8 @@ export function useDetailsData(id: number) {
       }
       const created = await window.api.invoke(IPC_CHANNELS.TAG_CREATE, {
         label: request.label,
-        categoryId
+        categoryId,
+        from: 'details'
       })
       if (!created.success) throw new Error('tag')
       const tag = {

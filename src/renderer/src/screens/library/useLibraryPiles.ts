@@ -3,13 +3,13 @@ import { IPC_CHANNELS } from '@shared/ipc'
 import type { LibraryItem } from '@shared/library'
 import { pilesIn, type PileIntent } from '@renderer/lib/library-list'
 import { mockups } from '@renderer/lib/plural'
+import { onTheirOwn } from '@renderer/lib/count-copy'
 import { useDetailEffects } from '@renderer/stores/detailEffectsStore'
 import { toast, undoToast } from '@renderer/stores/toastStore'
 
 export interface LibraryPilesInput {
   refresh: () => Promise<void>
 }
-
 
 const COPY = {
   create: 'Pile made',
@@ -73,7 +73,7 @@ export function useLibraryPiles({ refresh }: LibraryPilesInput) {
       undoToast(
         piles.length === 1 ? 'Pile disbanded' : 'Piles disbanded',
         undoEntryId,
-        `${mockups(freed.length)} ${freed.length === 1 ? 'is' : 'are'} on ${freed.length === 1 ? 'its' : 'their'} own`
+        onTheirOwn(freed.length)
       )
     },
     [refresh]

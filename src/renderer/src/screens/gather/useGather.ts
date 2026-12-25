@@ -31,21 +31,24 @@ export function useGather() {
     }
   }, [])
 
-  const start = useCallback(async (paths: string[]) => {
-    if (paths.length === 0) return
-    const res = await window.api.invoke(IPC_CHANNELS.COPY_START, { paths })
-    if (!res.success) return toast(FAILED)
-    useCopyStore.getState().setHaul(res.data)
-  }, [])
+  const start = useCallback(
+    async (paths: string[], via: 'drop' | 'add_files' | 'add_folder' = 'drop') => {
+      if (paths.length === 0) return
+      const res = await window.api.invoke(IPC_CHANNELS.COPY_START, { paths, via })
+      if (!res.success) return toast(FAILED)
+      useCopyStore.getState().setHaul(res.data)
+    },
+    []
+  )
 
   const addFiles = useCallback(async () => {
     const res = await window.api.invoke(IPC_CHANNELS.DIALOG_SELECT_PSD_FILES, undefined)
-    if (res.success) await start(res.data.paths)
+    if (res.success) await start(res.data.paths, 'add_files')
   }, [start])
 
   const addFolder = useCallback(async () => {
     const res = await window.api.invoke(IPC_CHANNELS.DIALOG_SELECT_DIRECTORY, undefined)
-    if (res.success && res.data.path) await start([res.data.path])
+    if (res.success && res.data.path) await start([res.data.path], 'add_folder')
   }, [start])
 
   const cancel = useCallback(async () => {
@@ -74,10 +77,10 @@ export function useGather() {
     if (!current) return
     if (current.undoEntryId === undefined) return useCopyStore.getState().dismiss()
     const res = await window.api
-      .invoke(IPC_CHANNELS.UNDO_ENTRY, { id: current.undoEntryId })
+      .invoke(IPC_CHANNELS.UNDO_ENTRY, { id: current.undoEntryId, via: 'toast' })
       .catch(() => null)
     if (res?.success && res.data.status === 'blocked') {
-      toast({ variant: 'error', message: CHANGED_SINCE })
+      toast({ variant: 'error', message: CHANGED_SINCE, report: false })
       return
     }
     useCopyStore.getState().dismiss()

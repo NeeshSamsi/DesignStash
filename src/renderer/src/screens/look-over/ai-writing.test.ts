@@ -269,7 +269,13 @@ describe('stashWait: Stash pile waits for the ones still writing (L6.E4)', () =>
 
   it('counts them when more than one is still writing', () => {
     const two = [...pile, item({ mockupId: 13 })]
-    expect(stashWait(two, {}, titles)).toBe('Stash pile waits until 2 mockups’ suggestions arrive.')
+    expect(stashWait(two, {}, titles)).toBe(
+      'Stash pile waits until both mockups’ suggestions arrive.'
+    )
+    const five = [...pile, ...[13, 14, 15, 16].map((mockupId) => item({ mockupId }))]
+    expect(stashWait(five, {}, titles)).toBe(
+      'Stash pile waits until all 5 mockups’ suggestions arrive.'
+    )
   })
 
   it('stops waiting once each has landed or been filled in by hand', () => {

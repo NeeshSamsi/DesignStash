@@ -26,7 +26,7 @@ describe('offerLine: the status line for an edit to the top', () => {
   it('L7.2: says the check is running', () => {
     expect(line(carry({ state: 'checking', why: null, after: null }))).toEqual({
       kind: 'working',
-      message: 'Checking how your edits to the top mockup fit the 3 variants…'
+      message: 'Checking how your edits to the top mockup fit all 3 variants…'
     })
     expect(
       offerLine(carry({ state: 'checking', why: null }), { reached: 1, acceptedHere: false })
@@ -79,14 +79,28 @@ describe('offerLine: the status line for an edit to the top', () => {
   })
 })
 
+describe('the variants in the offer lines read right at 1, 2 and 5', () => {
+  it('says the variant, both variants or all N variants', () => {
+    const at = (reached: number) =>
+      offerLine(carry({ state: 'checking', why: null }), { reached, acceptedHere: false })?.message
+    expect(at(1)).toBe('Checking how your edits to the top mockup fit the variant…')
+    expect(at(2)).toBe('Checking how your edits to the top mockup fit both variants…')
+    expect(at(5)).toBe('Checking how your edits to the top mockup fit all 5 variants…')
+    const heads = (untouched: number) =>
+      headsUp({ edited: true, untouched, checksEdits: true })?.message
+    expect(heads(2)).toBe('When you go on, your edits get checked against both variants.')
+    expect(heads(5)).toBe('When you go on, your edits get checked against all 5 variants.')
+  })
+})
+
 describe('headsUp: L7.1 on the top, once its description or tags changed', () => {
   it('says what Next will do, by whether the model checks edits', () => {
     expect(headsUp({ edited: true, untouched: 3, checksEdits: true })).toEqual({
       kind: 'done',
-      message: 'When you go on, your edits get checked against the 3 variants.'
+      message: 'When you go on, your edits get checked against all 3 variants.'
     })
     expect(headsUp({ edited: true, untouched: 3, checksEdits: false })?.message).toBe(
-      'When you go on, your edits are offered on the 3 variants.'
+      'When you go on, your edits are offered on all 3 variants.'
     )
     expect(headsUp({ edited: true, untouched: 1, checksEdits: false })?.message).toBe(
       'When you go on, your edits are offered on the variant.'

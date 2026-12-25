@@ -13,6 +13,7 @@ vi.mock('electron', () => ({
   }
 }))
 
+import { app } from 'electron'
 import { logger } from '../logger'
 import { registerAppHandlers, registerRendererErrorHandler } from './app'
 
@@ -47,6 +48,27 @@ describe('crash screen channels', () => {
   })
 })
 
+describe('APP_RELAUNCH', () => {
+  it('replies first, then quits the normal way, so what telemetry holds is sent', async () => {
+    vi.mocked(app.relaunch).mockClear()
+    vi.mocked(app.quit).mockClear()
+    vi.mocked(app.exit).mockClear()
+    registerAppHandlers()
+    expect(await call(IPC_CHANNELS.APP_RELAUNCH)).toEqual({
+      success: true,
+      data: { relaunching: true }
+    })
+    expect(app.relaunch).not.toHaveBeenCalled()
+
+    vi.advanceTimersByTime(100)
+
+    expect(app.relaunch).toHaveBeenCalledOnce()
+    expect(app.quit).toHaveBeenCalledOnce()
+    // app.exit skips will-quit, and with it the flush.
+    expect(app.exit).not.toHaveBeenCalled()
+  })
+})
+
 describe('renderer errors', () => {
   const report = {
     source: 'render',
@@ -77,9 +99,22 @@ describe('renderer errors', () => {
     expect(sent).toBe(error)
     expect((sent as Error).name).toBe('TypeError')
     expect((sent as Error).message).toBe('boom')
-    expect(context).toEqual({ source: 'renderer-render' })
+    // The crash screen caught this one.
+    expect(context).toEqual({ source: 'window', handled: true })
     log.mockRestore()
   })
+
+  it.each(['error', 'rejection'])(
+    'a window %s nobody caught goes out as not handled',
+    async (source) => {
+      const log = vi.spyOn(logger, 'error').mockImplementation(() => {})
+      const captureError = vi.fn()
+      registerRendererErrorHandler({ get: () => ({ captureError }) })
+      await call(IPC_CHANNELS.APP_RENDERER_ERROR, { source, name: 'Error', message: 'nope' })
+      expect(captureError.mock.calls[0]![1]).toEqual({ source: 'window', handled: false })
+      log.mockRestore()
+    }
+  )
 
   it('still logs when telemetry has not started', async () => {
     const log = vi.spyOn(logger, 'error').mockImplementation(() => {})

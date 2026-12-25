@@ -10,16 +10,17 @@ import type {
 import { APP_ID } from '@shared/constants'
 import { IPC_CHANNELS } from '@shared/ipc'
 import type { MenuCommand } from '@shared/ipc/menu'
+import { TELEMETRY_EVENTS } from '@shared/telemetry'
 import { isLibraryOpen, runBoot, setBootStatus } from './boot-status'
 import { logger } from './logger'
 import { createSettingsStore, type SettingsStore } from './settings'
 import { MIN_WINDOW, windowSizeOptions, type Size } from './window-size'
-import type { TelemetryRef } from './ipc/context'
+import type { LaunchTelemetry } from './telemetry/launch-telemetry'
 import type { ProblemReporter } from './telemetry/problem-reporter'
 
 /** What launch starts beside the library. The handlers use all of it; quitting flushes the telemetry. */
 export interface LaunchServices {
-  telemetry: TelemetryRef
+  telemetry: LaunchTelemetry
   reporter: Pick<ProblemReporter, 'send'>
   /** The crash line for a problem report, e.g. "none in the last 7 days". */
   crashLine: () => string
@@ -121,6 +122,7 @@ function isSamePage(url: string, own: string): boolean {
  */
 export function createApp(deps: AppDeps): void {
   const { app, steps } = deps
+  const startedAt = Date.now()
 
   // A second copy would share the database and settings, and its AI start-up would stop this
   // one's llama-server. It hands over to this one instead.
@@ -210,14 +212,14 @@ export function createApp(deps: AppDeps): void {
   })
 
   // Crash capture: in place before launch starts, so a throw anywhere in it is logged.
-  // captureError scrubs absolute paths before any dispatch.
+  // Absolute paths are scrubbed from whatever telemetry sends, on its way out.
   deps.process.on('uncaughtException', (err) => {
     logger.error('Uncaught exception', err)
-    services?.telemetry.get().captureError(err)
+    services?.telemetry.get().captureError(err, { source: 'main', handled: false })
   })
   deps.process.on('unhandledRejection', (reason) => {
     logger.error('Unhandled rejection', reason)
-    services?.telemetry.get().captureError(reason)
+    services?.telemetry.get().captureError(reason, { source: 'main', handled: false })
   })
 
   /**
@@ -297,15 +299,18 @@ export function createApp(deps: AppDeps): void {
   // not raise will-quit again, so the process ends with app.exit once the flush settles.
   let flushedTelemetry = false
   app.on('will-quit', (event) => {
+    // Ahead of closing the library, since every event carries its size.
+    if (!flushedTelemetry) {
+      services?.telemetry
+        .get()
+        .track(TELEMETRY_EVENTS.APP_CLOSED, { session_ms: Date.now() - startedAt })
+    }
     logger.info('Closing database connection…')
     steps.closeLibrary()
     if (flushedTelemetry || !services) return
     flushedTelemetry = true
     event.preventDefault()
-    const flush = services.telemetry
-      .get()
-      .shutdown()
-      .catch(() => {})
+    const flush = services.telemetry.shutdown().catch(() => {})
     const timeout = new Promise<void>((resolve) => setTimeout(resolve, 2000))
     void Promise.race([flush, timeout]).finally(() => app.exit(0))
   })

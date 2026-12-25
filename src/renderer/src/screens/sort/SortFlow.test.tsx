@@ -12,21 +12,34 @@ import {
 import { useShortcutDispatcher } from '@renderer/lib/shortcuts'
 import { toast, stepToast } from '@renderer/stores/toastStore'
 import { runMenuCommand } from '@renderer/lib/menu-commands'
+import { track } from '@renderer/telemetry'
 import { SortFlow } from './SortFlow'
 
 const menuActions = { focusSearch: () => {} }
 
 vi.mock('@renderer/stores/toastStore', () => ({ toast: vi.fn(), stepToast: vi.fn() }))
+vi.mock('@renderer/telemetry', () => ({ track: vi.fn() }))
 
 // dnd-kit's pointer sensor needs real pointer events; drive its callbacks directly instead.
-const dnd = vi.hoisted(() => ({ props: null as DndContextProps | null }))
+// Droppables are recorded with whether they sit inside the DndContext: one outside it is never found.
+const dnd = vi.hoisted(() => ({
+  props: null as DndContextProps | null,
+  droppables: [] as { id: string; inside: boolean }[],
+  inside: null as unknown as React.Context<boolean>
+}))
 vi.mock('@dnd-kit/core', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@dnd-kit/core')>()
+  const { createContext, useContext } = await import('react')
+  dnd.inside = createContext(false)
   return {
     ...actual,
     DndContext: (props: DndContextProps) => {
       dnd.props = props
-      return <>{props.children}</>
+      return <dnd.inside.Provider value>{props.children}</dnd.inside.Provider>
+    },
+    useDroppable: (args: Parameters<typeof actual.useDroppable>[0]) => {
+      dnd.droppables.push({ id: String(args.id), inside: useContext(dnd.inside) })
+      return actual.useDroppable(args)
     }
   }
 })
@@ -142,8 +155,10 @@ const dragEnd = (active: string, over: string | null) =>
   )
 
 beforeEach(() => {
+  dnd.droppables.length = 0
   vi.mocked(toast).mockClear()
   vi.mocked(stepToast).mockClear()
+  vi.mocked(track).mockClear()
 })
 
 describe('opening the board (S1)', () => {
@@ -496,6 +511,28 @@ describe('drag and drop (S3, S5, S7, S8)', () => {
     expect(stepToast).not.toHaveBeenCalled()
   })
 
+  it('shows Suggested on the proposed piles until the person changes one (S1)', async () => {
+    setupApi()
+    mount()
+    await ready()
+    expect(within(pile('phones')).getByText('Suggested')).toBeTruthy()
+    expect(within(pile('mugs')).getByText('Suggested')).toBeTruthy()
+    dragStart('tile:5')
+    dragEnd('tile:5', 'tray')
+    expect(within(pile('phones')).getByText('Suggested')).toBeTruthy()
+    expect(within(pile('mugs')).queryByText('Suggested')).toBeNull()
+  })
+
+  it('registers On its own as a drop target inside the drag context, so empty space in it takes a drop (S2)', async () => {
+    setupApi()
+    mount()
+    await ready()
+    expect(dnd.droppables.filter((d) => d.id === 'tray').map((d) => d.inside)).toEqual(
+      expect.arrayContaining([true])
+    )
+    expect(dnd.droppables.filter((d) => !d.inside)).toEqual([])
+  })
+
   it('cancelling a drag leaves the board as it was (S3.E5)', async () => {
     setupApi()
     mount()
@@ -571,8 +608,8 @@ describe('leaving', () => {
       {
         batchId: TO_SORT_BOARD,
         groups: [
-          { id: 'phones', memberIds: [1, 2, 3, 4] },
-          { id: 'mugs', memberIds: [5, 6, 7] }
+          { id: 'phones', memberIds: [1, 2, 3, 4], suggested: true },
+          { id: 'mugs', memberIds: [5, 6, 7], suggested: true }
         ],
         singletonIds: [8, 9, 10]
       }
@@ -629,10 +666,11 @@ describe('leaving', () => {
       {
         batchId: TO_SORT_BOARD,
         groups: [
-          { id: 'phones', memberIds: [1, 2, 3, 4] },
-          { id: 'mugs', memberIds: [5, 6, 7] }
+          { id: 'phones', memberIds: [1, 2, 3, 4], suggested: true },
+          { id: 'mugs', memberIds: [5, 6, 7], suggested: true }
         ],
-        singletonIds: [8, 9, 10]
+        singletonIds: [8, 9, 10],
+        suggestedIds: ['phones', 'mugs']
       }
     ])
     expect(onClose).toHaveBeenCalled()
@@ -671,7 +709,13 @@ describe('leaving', () => {
       fireEvent.click(screen.getByRole('button', { name: 'Look them over' }))
       await waitFor(() => expect(onLookThemOver).toHaveBeenCalled())
       expect(api.calls(IPC_CHANNELS.GROUPING_CONFIRM)).toEqual([
-        { batchId: TO_SORT_BOARD, groups: [{ id: 'phones', memberIds: [2, 3] }], singletonIds: [8] }
+        {
+          batchId: TO_SORT_BOARD,
+          groups: [{ id: 'phones', memberIds: [2, 3], suggested: true }],
+          singletonIds: [8],
+          suggestedIds: ['phones'],
+          partial: true
+        }
       ])
     })
 
@@ -688,9 +732,9 @@ describe('leaving', () => {
         {
           batchId: TO_SORT_BOARD,
           groups: [
-            { id: 'phones', memberIds: [1, 4] },
-            { id: 'mugs', memberIds: [5, 6, 7] },
-            { id: expect.any(String), memberIds: [2, 3] }
+            { id: 'phones', memberIds: [1, 4], suggested: true },
+            { id: 'mugs', memberIds: [5, 6, 7], suggested: true },
+            { id: expect.any(String), memberIds: [2, 3], suggested: true }
           ],
           singletonIds: [9, 10, 8]
         }
@@ -761,5 +805,43 @@ describe('leaving', () => {
     setupApi()
     render(<SortFlow open={false} onClose={vi.fn()} onLookThemOver={vi.fn()} />)
     expect(document.querySelector('[data-ds="FlowModal"]')).toBeNull()
+  })
+})
+
+describe('telemetry', () => {
+  it('sort_opened says how many mockups, how many suggested piles and where it opened from', async () => {
+    setupApi()
+    mount({ from: 'strip' })
+    await ready()
+    expect(track).toHaveBeenCalledWith('sort_opened', {
+      mockups_bucket: '10-49',
+      suggested_piles: 2,
+      from: 'strip'
+    })
+    expect(vi.mocked(track).mock.calls.filter(([e]) => e === 'sort_opened')).toHaveLength(1)
+  })
+
+  it('sort_finished_later counts the piles left on the board', async () => {
+    setupApi()
+    const { onClose } = mount()
+    await ready()
+    fireEvent.click(screen.getByRole('button', { name: 'Finish later' }))
+    fireEvent.click(
+      within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Finish later' })
+    )
+    await waitFor(() => expect(onClose).toHaveBeenCalled())
+    expect(track).toHaveBeenCalledWith('sort_finished_later', { piles: 2 })
+  })
+
+  it('sends no event when saving the board fails', async () => {
+    setupApi({ saveFails: true })
+    mount()
+    await ready()
+    fireEvent.click(screen.getByRole('button', { name: 'Finish later' }))
+    fireEvent.click(
+      within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Finish later' })
+    )
+    await waitFor(() => expect(toast).toHaveBeenCalled())
+    expect(vi.mocked(track).mock.calls.map(([e]) => e)).not.toContain('sort_finished_later')
   })
 })

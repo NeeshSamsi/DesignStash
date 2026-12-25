@@ -4,12 +4,16 @@ import type { HandlerContext } from './context'
 
 const queue = vi.hoisted(() => ({
   cancel: vi.fn(),
-  enqueue: vi.fn(async () => {})
+  enqueue: vi.fn(async () => {}),
+  deps: null as null | { onFinished: (run: Record<string, unknown>) => void }
 }))
 vi.mock('../ai/inference-queue', () => ({
   InferenceQueue: class {
     cancel = queue.cancel
     enqueue = queue.enqueue
+    constructor(deps: typeof queue.deps) {
+      queue.deps = deps
+    }
   }
 }))
 
@@ -20,7 +24,9 @@ const members: Record<number, number[]> = { 10: [10, 11, 12], 20: [20] }
 
 const makeCtx = () => {
   const push = vi.fn()
+  const track = vi.fn()
   const ctx = {
+    telemetry: { get: () => ({ track }) },
     repo: {
       piles: { collectGroupIds: (id: number) => members[id] ?? [id] },
       inbox: { getCounts: () => ({ toSort: 1, toStash: 0, sniffing: 0, trash: 0 }) }
@@ -28,7 +34,7 @@ const makeCtx = () => {
     ai: { activeProvider: async () => null },
     push
   } as unknown as HandlerContext
-  return { ctx, push }
+  return { ctx, push, track }
 }
 
 describe('library effects', () => {
@@ -51,6 +57,32 @@ describe('library effects', () => {
     expect(() => mockupsArrived(ctx, [20])).not.toThrow()
     await vi.waitFor(() => expect(error).toHaveBeenCalled())
     error.mockRestore()
+  })
+
+  it('sends ai_suggestion_finished for each finished run, with a reason only when it failed', () => {
+    const { ctx, track } = makeCtx()
+    mockupsArrived(ctx, [20])
+    queue.deps!.onFinished({ modelId: 'qwen3-vl-4b', durationMs: 4100, ok: true, variant: false })
+    queue.deps!.onFinished({
+      modelId: null,
+      durationMs: 90,
+      ok: false,
+      reason: 'bad_reply',
+      variant: true
+    })
+    expect(track).toHaveBeenNthCalledWith(1, 'ai_suggestion_finished', {
+      model_id: 'qwen3-vl-4b',
+      duration_ms: 4100,
+      ok: true,
+      variant: false
+    })
+    expect(track).toHaveBeenNthCalledWith(2, 'ai_suggestion_finished', {
+      model_id: 'none',
+      duration_ms: 90,
+      ok: false,
+      reason: 'bad_reply',
+      variant: true
+    })
   })
 
   it('pushes the counts', () => {

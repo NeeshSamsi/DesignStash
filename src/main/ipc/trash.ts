@@ -1,4 +1,5 @@
 import { IPC_CHANNELS } from '@shared/ipc'
+import { TELEMETRY_EVENTS, sizeBucket } from '@shared/telemetry'
 import { TrashService, type RestoreResult } from '../library/trash-service'
 import { pilesOf, undoEntry } from '../undo/undo-service'
 import type { HandlerContext } from './context'
@@ -8,6 +9,19 @@ import { registerIpcHandler } from './register'
 export function registerTrashHandlers(ctx: HandlerContext): void {
   const { repo, settings } = ctx
   const trash = new TrashService(repo, settings.getLibraryRoot())
+  // Telemetry: how many, as a range, and nothing about which. Silent when nothing changed.
+  const restoredTelemetry = (count: number) => {
+    if (count > 0)
+      ctx.telemetry
+        .get()
+        .track(TELEMETRY_EVENTS.MOCKUPS_RESTORED, { count_bucket: sizeBucket(count) })
+  }
+  const deletedTelemetry = (count: number, kind: 'empty' | 'delete_selected') => {
+    if (count > 0)
+      ctx.telemetry
+        .get()
+        .track(TELEMETRY_EVENTS.TRASH_EMPTIED, { count_bucket: sizeBucket(count), kind })
+  }
 
   // One action in the undo history. A pile member leaves its pile first (the repository does it),
   // so the entry covers its whole pile, and undo puts it back in.
@@ -20,6 +34,10 @@ export function registerTrashHandlers(ctx: HandlerContext): void {
     )
     mockupsLeft(ctx, ids)
     countsChanged(ctx)
+    ctx.telemetry.get().track(TELEMETRY_EVENTS.MOCKUPS_TRASHED, {
+      count_bucket: sizeBucket(count),
+      ...(args.from ? { from: args.from } : {})
+    })
     return { ok: true, count, ...undoEntry(ctx.undo.record(record)) }
   })
 
@@ -32,6 +50,7 @@ export function registerTrashHandlers(ctx: HandlerContext): void {
     )
     mockupsArrived(ctx, ids)
     countsChanged(ctx)
+    restoredTelemetry(count)
     return { ok: true, count, ...undoEntry(ctx.undo.record(record)) }
   })
 
@@ -48,6 +67,7 @@ export function registerTrashHandlers(ctx: HandlerContext): void {
     const { result, record } = await ctx.dataOps.track(label, { mockupIds }, run)
     mockupsArrived(ctx, result.restoredIds)
     countsChanged(ctx)
+    restoredTelemetry(result.restoredIds.length)
     return { ...result, ...undoEntry(ctx.undo.record(record)) }
   }
 
@@ -73,6 +93,7 @@ export function registerTrashHandlers(ctx: HandlerContext): void {
     const result = await trash.empty()
     deletedForGood(ids)
     countsChanged(ctx)
+    deletedTelemetry(result.deletedCount, 'empty')
     return result
   })
 
@@ -80,6 +101,7 @@ export function registerTrashHandlers(ctx: HandlerContext): void {
     const result = await trash.deleteEntries(args.ids)
     deletedForGood(result.deletedIds)
     countsChanged(ctx)
+    deletedTelemetry(result.deletedIds.length, 'delete_selected')
     return result
   })
 }

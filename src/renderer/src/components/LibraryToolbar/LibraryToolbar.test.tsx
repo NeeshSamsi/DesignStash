@@ -71,6 +71,20 @@ describe('LibraryToolbar', () => {
     expect(trigger.textContent).toContain('Date added')
   })
 
+  it('puts the sort first on the left with Filter right after it, so neither moves with the sidebar', () => {
+    render(<LibraryToolbar chips={[{ key: 'a', label: 'Clay' }]} stats="3 of 12 selected" />)
+    const sort = screen.getByRole('combobox', { name: 'Sort order' })
+    const filter = screen.getByRole('button', { name: /Filter/ })
+    const stats = screen.getByText('3 of 12 selected')
+    expect(sort.compareDocumentPosition(filter) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(filter.compareDocumentPosition(stats) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    // Sort and Filter share the left group; the stats sit apart from it.
+    const left = sort.closest('[data-slot="toolbar-lead"]')
+    expect(left).not.toBeNull()
+    expect(left!.contains(filter)).toBe(true)
+    expect(left!.contains(stats)).toBe(false)
+  })
+
   it('draws Filter and the sort as hairline controls with smaller text', () => {
     render(<LibraryToolbar />)
     const filter = screen.getByRole('button', { name: /Filter/ })
@@ -92,6 +106,30 @@ describe('LibraryToolbar', () => {
     expect(filled).toHaveLength(0)
   })
 
+  it('labels the filter count in the singular at 1 and the plural at 2 and 5', () => {
+    const picks = (n: number) =>
+      filterChips(
+        [
+          {
+            categoryId: 1,
+            categoryLabel: 'Device',
+            tags: Array.from({ length: n }, (_, i) => ({ tagId: i + 1, label: `Tag ${i + 1}` }))
+          }
+        ],
+        { tagIds: Array.from({ length: n }, (_, i) => i + 1), categoryIds: [] },
+        { onRemoveTag: vi.fn(), onRemoveCategory: vi.fn() }
+      )
+    for (const [n, label] of [
+      [1, '1 filter'],
+      [2, '2 filters'],
+      [5, '5 filters']
+    ] as const) {
+      const { unmount } = render(<LibraryToolbar chips={picks(n)} />)
+      expect(screen.getByLabelText(label).textContent).toBe(String(n))
+      unmount()
+    }
+  })
+
   it('a picked category is one “All in Device” chip, and × removes the category', () => {
     const onRemoveCategory = vi.fn()
     const chips = filterChips(
@@ -100,7 +138,7 @@ describe('LibraryToolbar', () => {
       { onRemoveTag: vi.fn(), onRemoveCategory }
     )
     render(<LibraryToolbar chips={chips} />)
-    expect(screen.getByLabelText('1 filters').textContent).toBe('1')
+    expect(screen.getByLabelText('1 filter').textContent).toBe('1')
     expect(screen.getByText('All in Device')).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Remove All in Device' }))
     expect(onRemoveCategory).toHaveBeenCalledWith(1)

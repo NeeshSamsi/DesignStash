@@ -32,12 +32,14 @@ let base: string
 let settings: SettingsStore
 let undo: UndoService
 let relaunch: ReturnType<typeof vi.fn<() => void>>
+const track = vi.fn()
 
 const call = async <T = unknown>(channel: string, args?: unknown): Promise<IpcResult<T>> =>
   (await handlers.get(channel)!(null, args)) as IpcResult<T>
 
 beforeEach(() => {
   handlers.clear()
+  track.mockClear()
   base = mkdtempSync(join(tmpdir(), 'ds-settings-ipc-'))
   settings = createSettingsStore(base)
   mkdirSync(settings.getLibraryRoot(), { recursive: true })
@@ -45,7 +47,13 @@ beforeEach(() => {
   ;({ sqlite, repo } = test)
   relaunch = vi.fn<() => void>()
   ;({ undo } = undoForTests(repo, test.db, settings))
-  registerSettingsHandlers({ settings, repo, push: vi.fn(), undo } as unknown as HandlerContext)
+  registerSettingsHandlers({
+    settings,
+    repo,
+    push: vi.fn(),
+    undo,
+    telemetry: { get: () => ({ track }) }
+  } as unknown as HandlerContext)
   registerAppHandlers(relaunch)
 })
 
@@ -87,6 +95,20 @@ describe('stash channels', () => {
     expect(settings.get().pendingStash).toBeNull()
     await undo.history.redo()
     expect(settings.get().pendingStash).toMatchObject({ path: other, mode: 'point' })
+  })
+
+  it('stash_folder_moved says which way it went, and only when it happened', async () => {
+    const other = join(base, 'Other')
+    mkdirSync(other)
+    writeFileSync(join(other, 'designstash.db'), '')
+    await call(IPC_CHANNELS.STASH_CHANGE, { path: other, mode: 'point' })
+    expect(track).toHaveBeenCalledWith('setting_changed', {
+      setting: 'stash_folder_moved',
+      value: 'point'
+    })
+    track.mockClear()
+    await call(IPC_CHANNELS.STASH_CHANGE, { path: settings.getLibraryRoot(), mode: 'move' })
+    expect(track).not.toHaveBeenCalled()
   })
 
   it('will not point at a folder with no stash in it', async () => {

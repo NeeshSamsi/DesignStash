@@ -109,6 +109,18 @@ describe('MockupCard', () => {
       expect(onToggleFavourite).toHaveBeenLastCalledWith(false)
     })
 
+    it('collapses the more button at rest on a starred card, so the star takes the corner', () => {
+      const { rerender } = render(<MockupCard title="Mug" favourite />)
+      const more = screen.getByRole('button', { name: 'More actions for Mug' })
+      expect(more.className).toContain('w-0')
+      expect(more.className).toContain('group-hover/card:w-7')
+      expect(more.className).toContain('group-has-focus-visible/card:w-7')
+      rerender(<MockupCard title="Mug" favourite={false} />)
+      const unstarred = screen.getByRole('button', { name: 'More actions for Mug' })
+      expect(unstarred.className).not.toContain('w-0')
+      expect(unstarred.className).toContain('size-7')
+    })
+
     it('opens the card menu from the more button', () => {
       const onMore = vi.fn()
       render(<MockupCard title="Mug" onMore={onMore} />)
@@ -125,6 +137,12 @@ describe('MockupCard', () => {
       expect(onLookItOver).toHaveBeenCalledOnce()
       expect(screen.queryByRole('button', { name: 'Edit details' })).toBeNull()
       expect(screen.queryByRole('button', { name: /Star|More actions/ })).toBeNull()
+    })
+
+    it('has no hover button when it has no Look it over action (To sort)', () => {
+      render(<MockupCard variant="pending-review" />)
+      expect(screen.queryByRole('button', { name: 'Look it over' })).toBeNull()
+      expect(screen.queryAllByRole('button')).toHaveLength(0)
     })
 
     it('shows a status badge only when it has a status to show', () => {

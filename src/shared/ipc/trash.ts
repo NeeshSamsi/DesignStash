@@ -16,7 +16,10 @@ const RestoreResultSchema = z.object({
 /** Trash. */
 export const trashContract = {
   [IPC_CHANNELS.MOCKUP_TRASH]: {
-    request: TrashTargetsSchema,
+    request: TrashTargetsSchema.extend({
+      /** Where Move to Trash or Toss was pressed, for telemetry. */
+      from: z.enum(['library', 'to_sort', 'to_stash', 'details']).optional()
+    }),
     response: withUndoEntry(z.object({ ok: z.boolean(), count: z.number() }))
   },
   [IPC_CHANNELS.MOCKUP_RESTORE]: {

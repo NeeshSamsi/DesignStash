@@ -9,8 +9,11 @@ import { folderHint, friendlyPath, locationTrail, shortPath, STASH_STEP } from '
 
 export interface StashStepProps {
   onBack: () => void
-  /** `moved`: a different folder was chosen, so the app restarts into it at the end. */
-  onNext: (moved: boolean) => void
+  /**
+   * `moved`: a different folder was chosen, so the app restarts into it at the end. `existingLibrary`:
+   * the folder chosen already held a stash and the person said to use it.
+   */
+  onNext: (moved: boolean, existingLibrary: boolean) => void
 }
 
 /**
@@ -38,6 +41,8 @@ const pathOf = (choice: Choice, current: string | null): string | null =>
 export function StashStep({ onBack, onNext }: StashStepProps) {
   const [current, setCurrent] = useState<string | null>(null)
   const [choice, setChoice] = useState<Choice>({ kind: 'current' })
+  // The person said to use a folder that already held a stash.
+  const [usedExisting, setUsedExisting] = useState(false)
 
   useEffect(() => {
     void window.api.invoke(IPC_CHANNELS.SETTINGS_GET, undefined).then((res) => {
@@ -49,6 +54,7 @@ export function StashStep({ onBack, onNext }: StashStepProps) {
     const picked = await window.api.invoke(IPC_CHANNELS.DIALOG_SELECT_DIRECTORY, undefined)
     if (!picked.success || !picked.data.path) return
     const path = picked.data.path
+    setUsedExisting(false)
     setChoice((before) => ({ kind: 'checking', before }))
     const check = await window.api.invoke(IPC_CHANNELS.BOOT_CHECK_FOLDER, { path })
     if (!check.success) {
@@ -92,9 +98,9 @@ export function StashStep({ onBack, onNext }: StashStepProps) {
       const res = await window.api.invoke(IPC_CHANNELS.SETTINGS_SET_LIBRARY_ROOT, {
         path: choice.path
       })
-      if (res.success) return onNext(res.data.libraryRoot !== current)
+      if (res.success) return onNext(res.data.libraryRoot !== current, usedExisting)
     }
-    onNext(false)
+    onNext(false, false)
   }
 
   return (
@@ -135,7 +141,10 @@ export function StashStep({ onBack, onNext }: StashStepProps) {
         secondaryLabel={null}
         primaryLabel="Use this stash"
         onPrimary={() => {
-          if (choice.kind === 'unconfirmed') setChoice({ kind: 'ready', path: choice.path })
+          if (choice.kind === 'unconfirmed') {
+            setUsedExisting(true)
+            setChoice({ kind: 'ready', path: choice.path })
+          }
         }}
       />
     </>

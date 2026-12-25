@@ -50,7 +50,19 @@ export function OnboardingStep({
   onPrimary,
   ...rest
 }: OnboardingStepProps) {
-  const { variant, busy, footer, showContent, showSkip, title, body, content, ...props } = {
+  const {
+    variant,
+    busy,
+    footer,
+    showContent,
+    showSkip,
+    showNote,
+    title,
+    body,
+    note,
+    content,
+    ...props
+  } = {
     ...ONBOARDING_STEP_DEFAULTS,
     ...rest
   }
@@ -80,6 +92,7 @@ export function OnboardingStep({
       <div className="flex w-full flex-col gap-2">
         <h1 className={onboardingStepTitleVariants({ variant })}>{title}</h1>
         <p className="type-body-base-regular text-muted-foreground">{body}</p>
+        {showNote && <p className="type-caption-xs-regular text-tertiary">{note}</p>}
       </div>
 
       {!welcome && showContent && content}

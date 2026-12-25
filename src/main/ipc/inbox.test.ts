@@ -24,12 +24,14 @@ let sqlite: Database.Database
 let repo: Repository
 let push: ReturnType<typeof vi.fn>
 let undo: UndoService
+const track = vi.fn()
 
 const call = async <T = unknown>(channel: string, args?: unknown): Promise<IpcResult<T>> =>
   (await handlers.get(channel)!(null, args)) as IpcResult<T>
 
 beforeEach(() => {
   handlers.clear()
+  track.mockClear()
   const test = createTestDb()
   ;({ sqlite, repo } = test)
   ensureSearchIndex(test.db)
@@ -40,6 +42,7 @@ beforeEach(() => {
     repo,
     push,
     ai: { activeProvider: async () => null },
+    telemetry: { get: () => ({ track }) },
     settings: { getLibraryRoot: () => '/library' },
     ...undoing
   } as unknown as HandlerContext)
@@ -79,6 +82,19 @@ describe('inbox channels', () => {
       success: false,
       error: { code: 'INVALID_REQUEST' }
     })
+  })
+
+  it('a toss sends mockups_trashed with how many, as a range, and which inbox it was', async () => {
+    const [a, b] = [make('a'), make('b')]
+    await call(IPC_CHANNELS.INBOX_TOSS, { ids: [a, b], from: 'to_sort' })
+    expect(track).toHaveBeenCalledWith('mockups_trashed', { count_bucket: '1-9', from: 'to_sort' })
+  })
+
+  it('a toss that tossed nothing sends nothing', async () => {
+    const a = make('a')
+    repo.mockups.setStage([a], 'stashed')
+    await call(IPC_CHANNELS.INBOX_TOSS, { ids: [a], from: 'to_stash' })
+    expect(track).not.toHaveBeenCalled()
   })
 
   it('tosses mockups and pushes the new counts', async () => {

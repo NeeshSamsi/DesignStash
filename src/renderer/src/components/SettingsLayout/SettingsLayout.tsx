@@ -253,9 +253,9 @@ function Sample({ section, slots }: { section: SettingsLayoutSection; slots: Slo
               controls={secondary('View')}
             />
             <SettingsRow
-              title="Report a problem"
-              value="Opens a short form with your app version filled in. No files are sent."
-              controls={secondary('Copy report')}
+              title="Send feedback"
+              value="Report a problem, share an idea or say anything else. You see exactly what is sent first."
+              controls={secondary('Send feedback')}
             />
           </SettingsGroup>
         </>

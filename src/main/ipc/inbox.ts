@@ -1,4 +1,5 @@
 import { IPC_CHANNELS } from '@shared/ipc'
+import { TELEMETRY_EVENTS, sizeBucket } from '@shared/telemetry'
 import { InboxService } from '../library/inbox-service'
 import type { HandlerContext } from './context'
 import { undoEntry } from '../undo/undo-service'
@@ -23,6 +24,12 @@ export function registerInboxHandlers(ctx: HandlerContext): void {
     )
     mockupsLeft(ctx, result.tossedIds)
     countsChanged(ctx)
+    if (result.tossedIds.length > 0) {
+      ctx.telemetry.get().track(TELEMETRY_EVENTS.MOCKUPS_TRASHED, {
+        count_bucket: sizeBucket(result.tossedIds.length),
+        ...(args.from ? { from: args.from } : {})
+      })
+    }
     return { ...result, ...undoEntry(ctx.undo.record(record)) }
   })
 }

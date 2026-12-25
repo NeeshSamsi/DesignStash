@@ -2,7 +2,7 @@ import type { AiStatus, InboxItem } from '@shared/inbox'
 
 /** Pure copy and rules for To sort, To stash and Trash. The pages wire these to IPC. */
 
-import { pluralise } from './plural'
+import { allMockups, pluralise } from './plural'
 
 /** Cards still waiting on an AI suggestion get the quiet badge. Ready, failed and off get none. */
 export function sniffingBadge(status: AiStatus): string | undefined {
@@ -29,7 +29,7 @@ export function sniffingLine(totals: AiTotals | null): string | undefined {
   if (!totals || totals.total === 0) return undefined
   return totals.remaining > 0
     ? `Still sniffing ${totals.remaining} of ${totals.total}`
-    : `AI suggestions ready for all ${totals.total}`
+    : `AI suggestions ready for ${allMockups(totals.total)}`
 }
 
 /** "Sort", or "Sort 3" when 3 cards are selected. */

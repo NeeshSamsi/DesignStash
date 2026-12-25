@@ -1,5 +1,6 @@
 import { IPC_CHANNELS } from '@shared/ipc'
 import { TELEMETRY_EVENTS } from '@shared/telemetry'
+import { mockups } from '@shared/plural'
 import { CopyQueue } from '../import/copy-queue'
 import { writeDesignSlotMaskInWorker } from '../psd/design-slot-worker'
 import { createImportCompletedReporter } from '../telemetry/events'
@@ -26,21 +27,21 @@ export function registerImportHandlers(ctx: HandlerContext): void {
       mockupsArrived(ctx, ids)
       countsChanged(ctx)
     },
+    // A file that brought its mockup back from Trash: the library page reads its list again.
+    onRestored: () => push(IPC_CHANNELS.LIBRARY_CHANGED, { reason: 'restored' }),
     // "Undo import of 12 mockups": its undo moves what came in to Trash, redo brings it back.
     onStopped: (ids) =>
-      ctx.undo.record(
-        ctx.dataOps.importRecord(
-          `Import of ${ids.length} mockup${ids.length === 1 ? '' : 's'}`,
-          ids
-        )
-      )
+      ctx.undo.record(ctx.dataOps.importRecord(`Import of ${mockups(ids.length)}`, ids))
   })
   // Carry on a haul that was running when the app last closed.
   void copyQueue.resume().catch((err: unknown) => console.error('[Copy] Could not resume:', err))
 
   registerIpcHandler(IPC_CHANNELS.COPY_START, async (args) => {
     // Telemetry: counts only, never paths or file names.
-    telemetry.get().track(TELEMETRY_EVENTS.IMPORT_STARTED, { paths: args.paths.length })
+    telemetry.get().track(TELEMETRY_EVENTS.IMPORT_STARTED, {
+      paths: args.paths.length,
+      ...(args.via ? { via: args.via } : {})
+    })
     return copyQueue.start(args.paths)
   })
   registerIpcHandler(IPC_CHANNELS.COPY_STATUS, async () => ({ haul: await copyQueue.status() }))

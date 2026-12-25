@@ -5,6 +5,8 @@ import { Toast } from '@renderer/components/Toast'
 import type { ToastVariant } from '@renderer/components/Toast/Toast.types'
 import { subscribePush } from '@renderer/lib/subscribe'
 import { undoEntry } from '@renderer/lib/undo-router'
+import { REPORT_THIS, reportThis } from '@renderer/lib/report-this'
+import { useUiStore } from './uiStore'
 
 export type ToastKind = 'info' | 'success' | 'error'
 
@@ -18,6 +20,11 @@ export interface ToastOptions {
   message: string
   description?: string
   action?: ToastAction
+  /**
+   * An error toast with no action of its own offers Report this. Set false for an error that
+   * isn't a failure: something the person can fix themselves, or an expected refusal. Default true.
+   */
+  report?: boolean
   /** The app-history entry its Undo acts on: the toast follows whether that's still allowed. */
   entryId?: number | undefined
 }
@@ -61,7 +68,14 @@ const ACTION_DURATION_MS = 8000
 
 const KIND_TO_VARIANT = { info: 'neutral', success: 'success', error: 'error' } as const
 
-function show({ variant = 'neutral', message, description, action, entryId }: ToastOptions) {
+function show(options: ToastOptions) {
+  const { variant = 'neutral', message, description, entryId } = options
+  // An error with nothing else to offer lets the person report it.
+  const action =
+    options.action ??
+    (variant === 'error' && options.report !== false && useUiStore.getState().reportHost
+      ? { label: REPORT_THIS, onClick: () => reportThis(message) }
+      : undefined)
   return sonnerToast.custom(
     (id) => {
       // Fires at most once, then closes: a second click on a fading toast must not repeat the action.

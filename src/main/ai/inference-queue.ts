@@ -31,6 +31,17 @@ export function analysisInputFor(m: Mockup): AnalysisInput {
   }
 }
 
+/** How one run of the model on one mockup ended. No text from the mockup or the answer: for telemetry. */
+export interface FinishedRun {
+  modelId: string | null
+  durationMs: number
+  ok: boolean
+  /** Why no suggestion was written. */
+  reason?: 'hard_stop' | 'runtime_failed' | 'bad_reply'
+  /** A mockup in a pile (analysed alone), not a top or a mockup on its own. */
+  variant: boolean
+}
+
 export interface InferenceQueueDeps {
   repo: Repository
   /** The provider to use right now, or null when the AI is off or no model is installed. */
@@ -58,6 +69,8 @@ export interface InferenceQueueDeps {
    * provider built for it and ask again whether it can run. Called once each time the queue starts waiting.
    */
   onModelUnavailable?: () => void
+  /** One run finished, with a suggestion or without: called once per mockup, never for a run the person took over. */
+  onFinished?: (run: FinishedRun) => void
 }
 
 const realTimer = (ms: number, fire: () => void) => {
@@ -454,13 +467,29 @@ export class InferenceQueue {
       return
     }
 
+    const finished = (outcome: Pick<FinishedRun, 'ok' | 'reason'>) =>
+      this.deps.onFinished?.({
+        modelId: model,
+        durationMs: Math.max(0, this.now() - since),
+        ...(outcome.reason ? { reason: outcome.reason } : {}),
+        ok: outcome.ok,
+        variant: m.groupId !== null
+      })
     if (result) {
       this.deps.repo.mockups.updateMockup(id, { aiStatus: 'ready', aiResult: result })
       this.emit([{ mockupId: id, status: 'ready' }])
+      finished({ ok: true })
     } else {
       this.emit([this.setStatus(id, 'failed')])
+      finished({
+        ok: false,
+        reason: this.lastStop === 'hard stop' ? 'hard_stop' : start.startFailed ? 'runtime_failed' : 'bad_reply'
+      })
     }
   }
+
+  /** Why the last run was cut short, if it was. Read right after `suggestBy` returns. */
+  private lastStop: 'hard stop' | 'filled in' | null = null
 
   /**
    * The suggestion, or null when there is none by the hard stop, `HARD_STOP_FACTOR` times
@@ -469,6 +498,7 @@ export class InferenceQueue {
    */
   private async suggestBy(provider: InferenceProvider, m: Mockup, since: number, slowAfterMs: number, start: RunStart): Promise<InferenceResult | null> {
     const run: { stopped: boolean; why?: 'hard stop' | 'filled in' } = { stopped: false }
+    this.lastStop = null
     let clear = () => {}
     const stopped = new Promise<null>((resolve) => {
       const stop = (why: 'hard stop' | 'filled in') => {
@@ -495,6 +525,7 @@ export class InferenceQueue {
           : `[AI] Mockup ${m.id} was filled in by the person while it was being written.`
       )
     }
+    this.lastStop = run.stopped ? (run.why ?? null) : null
     return run.stopped ? null : result
   }
 

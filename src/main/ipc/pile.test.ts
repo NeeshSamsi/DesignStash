@@ -26,6 +26,7 @@ import { registerMockupHandlers } from './mockup'
 let sqlite: Database.Database
 let repo: Repository
 let undo: UndoService
+const track = vi.fn()
 
 const call = async <T = unknown>(channel: string, args?: unknown): Promise<IpcResult<T>> =>
   (await handlers.get(channel)!(null, args)) as IpcResult<T>
@@ -35,6 +36,7 @@ const make = (title: string) =>
 
 beforeEach(() => {
   handlers.clear()
+  track.mockClear()
   const test = createTestDb()
   ;({ sqlite, repo } = test)
   ensureSearchIndex(test.db)
@@ -44,6 +46,7 @@ beforeEach(() => {
     repo,
     push: vi.fn(),
     ai: { activeProvider: async () => null },
+    telemetry: { get: () => ({ track }) },
     settings: { getLibraryRoot: () => '/library' },
     ...undoing
   } as unknown as HandlerContext
@@ -355,5 +358,29 @@ describe('pile titles: rename and set-variation (design/specs/pile-titles.md)', 
       pileId: a,
       variation: { words: 'B', source: 'marker' }
     })
+  })
+})
+
+describe('library_pile_changed telemetry', () => {
+  it('names each change to a pile in the Library', async () => {
+    const [a, b, c, d] = [make('a'), make('b'), make('c'), make('d')] as [
+      number,
+      number,
+      number,
+      number
+    ]
+    await call(IPC_CHANNELS.PILE_CREATE, { memberIds: [a, b], topId: a })
+    expect(track).toHaveBeenLastCalledWith('library_pile_changed', { action: 'created' })
+    await call(IPC_CHANNELS.PILE_ADD, { pileId: a, memberIds: [c] })
+    expect(track).toHaveBeenLastCalledWith('library_pile_changed', { action: 'added' })
+    await call(IPC_CHANNELS.PILE_REMOVE, { pileId: a, mockupId: c })
+    expect(track).toHaveBeenLastCalledWith('library_pile_changed', { action: 'removed' })
+    await call(IPC_CHANNELS.PILE_DISBAND, { pileIds: [a] })
+    expect(track).toHaveBeenLastCalledWith('library_pile_changed', { action: 'disbanded' })
+    // Renaming a pile or choosing its top is not one of the four.
+    track.mockClear()
+    await call(IPC_CHANNELS.PILE_CREATE, { memberIds: [c, d], topId: c })
+    await call(IPC_CHANNELS.PILE_SET_TOP, { pileId: c, topId: d })
+    expect(track).toHaveBeenCalledTimes(1)
   })
 })

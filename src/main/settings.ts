@@ -24,8 +24,8 @@ export interface AppSettings {
   onboarded: boolean
   activeModelId: string | null
   /**
-   * Usage-data consent. On by default for a new install (opt-out): onboarding says so plainly and
-   * the switch sits right there. Nothing is sent until `onboarded`. An existing file keeps its choice.
+   * Usage-data consent. On by default for a new install (opt-out), sending from the first launch:
+   * onboarding says so plainly and the switch sits right there. An existing file keeps its choice.
    */
   telemetryEnabled: boolean
   /** Pseudonymous, stable install identifier — generated once on first store init. */
@@ -85,6 +85,8 @@ export interface SettingsStore {
   get(): AppSettings
   /** What was wrong with the file when this launch first read it, or null when it read clean. */
   loadIssue(): SettingsLoadIssue | null
+  /** Whether this run created the settings file. An unreadable file that was reset doesn't count. */
+  isFirstLaunch(): boolean
   update(patch: Partial<AppSettings>): AppSettings
   getLibraryRoot(): string
 }
@@ -128,6 +130,7 @@ export function createSettingsStore(
   const stashNotePath = join(userDataDir, 'stash-root')
   let cache: AppSettings | null = null
   let issue: SettingsLoadIssue | null = null
+  let noFileAtStart = false
   /** What the stash note holds, once read. */
   let notedStash: string | null | undefined
 
@@ -208,6 +211,7 @@ export function createSettingsStore(
       }
       return reset
     }
+    noFileAtStart = true
     return { ...defaults }
   }
 
@@ -245,6 +249,10 @@ export function createSettingsStore(
     loadIssue: () => {
       get()
       return issue
+    },
+    isFirstLaunch: () => {
+      get()
+      return noFileAtStart
     },
     update,
     getLibraryRoot: () => get().libraryRoot
